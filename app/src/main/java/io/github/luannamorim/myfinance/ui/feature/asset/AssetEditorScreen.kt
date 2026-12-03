@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.luannamorim.myfinance.R
 import io.github.luannamorim.myfinance.core.format.AmountInput
 import io.github.luannamorim.myfinance.core.format.DecimalInput
+import io.github.luannamorim.myfinance.core.format.PriceInput
 import io.github.luannamorim.myfinance.domain.market.Ticker
 import io.github.luannamorim.myfinance.domain.market.TickerMatch
 import io.github.luannamorim.myfinance.domain.market.TickerType
@@ -59,6 +60,7 @@ import io.github.luannamorim.myfinance.ui.components.DateSelector
 import io.github.luannamorim.myfinance.ui.components.DetailScaffold
 import io.github.luannamorim.myfinance.ui.components.FinanceCard
 import io.github.luannamorim.myfinance.ui.components.FinanceTextField
+import io.github.luannamorim.myfinance.ui.components.PriceField
 import io.github.luannamorim.myfinance.ui.components.PrimaryButton
 import io.github.luannamorim.myfinance.ui.components.SecondaryButton
 import io.github.luannamorim.myfinance.ui.components.TextAction
@@ -192,18 +194,17 @@ private fun ColumnScope.TrackedFields(state: AssetEditorUiState, actions: AssetE
     }
     val coin = Ticker.unitCode(ticker.symbol)
     val money = LocalFormats.current.money
-    val priceInvalid = DecimalInput.parse(state.priceText, state.numberFormat).isFailure
-    FinanceTextField(
-        value = state.priceText,
-        onValueChange = { v -> actions.onEdit { it.copy(priceText = v) } },
+    PriceField(
+        digits = PriceInput.digitsOf(state.price, state.priceDecimals),
+        decimals = state.priceDecimals,
+        currency = Currency.USD,
+        onDigits = { d -> actions.onEdit { it.copy(price = PriceInput.valueOf(d, it.priceDecimals)) } },
         label = if (coin != null) stringResource(R.string.asset_price_per_coin, coin) else stringResource(R.string.asset_price_per_share),
-        keyboardType = KeyboardType.Decimal,
-        prefix = Currency.USD.symbol + " ",
         isError = state.priceError,
-        supportingText = when {
-            state.priceError && priceInvalid -> stringResource(R.string.asset_number_invalid, example)
-            state.priceError -> stringResource(R.string.asset_price_required)
-            else -> state.cost?.let { stringResource(R.string.asset_total_paid, money.format(it)) }
+        supportingText = if (state.priceError) {
+            stringResource(R.string.asset_price_required)
+        } else {
+            state.cost?.let { stringResource(R.string.asset_total_paid, money.format(it)) }
         },
     )
     TodayBlock(state, ticker.symbol)

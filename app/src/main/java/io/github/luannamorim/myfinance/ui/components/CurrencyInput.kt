@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,10 +15,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import io.github.luannamorim.myfinance.core.format.AmountInput
+import io.github.luannamorim.myfinance.core.format.PriceInput
 import io.github.luannamorim.myfinance.domain.model.Currency
 import io.github.luannamorim.myfinance.ui.common.LocalFormats
 import io.github.luannamorim.myfinance.ui.theme.FinanceShapes
 import io.github.luannamorim.myfinance.ui.theme.FinanceTheme
+import java.math.BigDecimal
 
 /**
  * Cash-register amount field: digits fill in from the cents, so "31240" reads 312,40 on any keyboard.
@@ -52,18 +53,7 @@ fun CurrencyInput(
             supportingText = supportingText?.let { { Text(it) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = imeAction),
             shape = FinanceShapes.small,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = c.textPrimary,
-                unfocusedBorderColor = c.outline,
-                focusedLabelColor = c.textPrimary,
-                unfocusedLabelColor = c.textSecondary,
-                cursorColor = c.accent,
-                focusedContainerColor = c.surface,
-                unfocusedContainerColor = c.surface,
-                errorBorderColor = c.danger,
-                errorLabelColor = c.danger,
-                errorSupportingTextColor = c.danger,
-            ),
+            colors = financeFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
         if (onCurrency != null) {
@@ -74,4 +64,37 @@ fun CurrencyInput(
             }
         }
     }
+}
+
+/**
+ * Cash-register field for a price per share or coin (PriceInput): [digits] fill in from the last of [decimals]
+ * places, "12128" reads 121,28. Sized like a plain field, so it sits next to the quantity.
+ */
+@Composable
+fun PriceField(
+    digits: String,
+    decimals: Int,
+    currency: Currency,
+    onDigits: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    isError: Boolean = false,
+    supportingText: String? = null,
+) {
+    val c = FinanceTheme.colors
+    val shown = LocalFormats.current.money.formatFixed(PriceInput.valueOf(digits, decimals) ?: BigDecimal.ZERO, decimals)
+    OutlinedTextField(
+        value = TextFieldValue(shown, selection = TextRange(shown.length)),
+        onValueChange = { onDigits(AmountInput.sanitize(it.text)) },
+        label = { Text(label) },
+        prefix = { Text(currency.symbol + " ", color = c.textSecondary) },
+        textStyle = FinanceTheme.type.body,
+        singleLine = true,
+        isError = isError,
+        supportingText = supportingText?.let { { Text(it) } },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next),
+        shape = FinanceShapes.small,
+        colors = financeFieldColors(),
+        modifier = modifier.fillMaxWidth(),
+    )
 }

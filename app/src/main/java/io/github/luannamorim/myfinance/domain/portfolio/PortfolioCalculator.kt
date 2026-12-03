@@ -54,7 +54,10 @@ data class AssetSnapshot(
     val quantity: BigDecimal? = null,
     /** The quote the value of a tracked asset comes from; null for manual assets and when there is none. */
     val price: PricePoint? = null,
-)
+) {
+    /** Nothing left in it: closed, worth zero, or a tracked asset with every share sold. */
+    val atZero: Boolean get() = closed || value.isZero || (asset.ticker != null && quantity?.signum() == 0)
+}
 
 /** One valuation of the history, with what had been invested at that date. */
 data class ValuationRow(

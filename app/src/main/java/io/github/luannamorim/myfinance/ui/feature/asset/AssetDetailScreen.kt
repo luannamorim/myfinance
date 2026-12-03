@@ -277,6 +277,7 @@ fun AssetDetailContent(state: AssetDetailUiState, actions: AssetDetailActions) {
                 rates = state.rates,
                 heldOn = state::heldOn,
                 splits = state.splits,
+                quote = s.price?.price,
             )
         } else when (state.sheet) {
             AssetSheet.VALUATION -> ValuationSheet(asset.currency, state.today, minDate, state.valuationDates, actions.onAddValuation) { actions.onOpenSheet(null) }

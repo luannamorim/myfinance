@@ -99,10 +99,10 @@
     <string name="settings_theme_dark">Escuro</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_system">Sistema</string>
-    <string name="settings_number_format">Formato de número</string>
-    <string name="settings_date_format">Formato de data</string>
-    <string name="settings_date_dmy">DD/MM/AAAA</string>
-    <string name="settings_date_mdy">MM/DD/AAAA</string>
+    <string name="settings_region">Formato regional</string>
+    <string name="settings_region_brazil">Brasil</string>
+    <string name="settings_region_us">Estados Unidos</string>
+    <string name="settings_region_example">Números %1$s · datas %2$s</string>
 
     <!-- Recurrence -->
     <string name="repeat_never">Não repete</string>
@@ -459,6 +459,16 @@
     <string name="portfolio_last_valuation">Última avaliação %1$s</string>
     <string name="portfolio_realized">Realizado em posições encerradas</string>
     <string name="portfolio_closed">Posições encerradas</string>
+    <plurals name="portfolio_hide_zero">
+        <item quantity="one">Ocultar %d ativo zerado</item>
+        <item quantity="many">Ocultar %d ativos zerados</item>
+        <item quantity="other">Ocultar %d ativos zerados</item>
+    </plurals>
+    <plurals name="portfolio_show_zero">
+        <item quantity="one">Mostrar %d ativo zerado</item>
+        <item quantity="many">Mostrar %d ativos zerados</item>
+        <item quantity="other">Mostrar %d ativos zerados</item>
+    </plurals>
     <string name="portfolio_charts">Gráficos</string>
     <string name="portfolio_charts_hint">Patrimônio, valor x investido, desempenho</string>
     <string name="portfolio_show_all">Mostrar todas as categorias</string>

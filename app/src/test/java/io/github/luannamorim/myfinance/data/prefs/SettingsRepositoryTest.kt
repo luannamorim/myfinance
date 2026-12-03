@@ -4,7 +4,9 @@ import io.github.luannamorim.myfinance.domain.model.AppSettings
 import io.github.luannamorim.myfinance.domain.model.Currency
 import io.github.luannamorim.myfinance.domain.model.DateFormatStyle
 import io.github.luannamorim.myfinance.domain.model.NumberFormatStyle
+import io.github.luannamorim.myfinance.domain.model.RegionFormat
 import io.github.luannamorim.myfinance.domain.model.ThemeMode
+import io.github.luannamorim.myfinance.domain.model.withRegion
 import io.github.luannamorim.myfinance.testutil.testSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -22,6 +24,31 @@ class SettingsRepositoryTest {
         assertEquals(Currency.BRL, s.displayCurrency)
         assertEquals(true, s.autoFetchRates)
         assertEquals(true, s.autoBackup)
+        assertEquals(false, s.hideZeroAssets)
+        assertEquals(RegionFormat.BRAZIL, s.region)
+    }
+
+    @Test
+    fun region_setsBothFormats() = runBlocking {
+        val repo = testSettings()
+        repo.update { it.withRegion(RegionFormat.UNITED_STATES) }
+        assertEquals(NumberFormatStyle.DOT_DECIMAL, repo.current().numberFormat)
+        assertEquals(DateFormatStyle.MDY, repo.current().dateFormat)
+        repo.update { it.withRegion(RegionFormat.BRAZIL) }
+        assertEquals(NumberFormatStyle.COMMA_DECIMAL, repo.current().numberFormat)
+        assertEquals(DateFormatStyle.DMY, repo.current().dateFormat)
+    }
+
+    @Test
+    fun mixedFormats_dateFollowsTheNumberFormat() = runBlocking {
+        // Before the regional format, number and date formats were chosen apart.
+        val old = """{"numberFormat":"DOT_DECIMAL","dateFormat":"DMY"}"""
+        val repo = testSettings()
+        repo.importJson(old)
+        assertEquals(RegionFormat.UNITED_STATES, repo.current().region)
+        assertEquals(DateFormatStyle.MDY, repo.current().dateFormat)
+        repo.update { it.copy(numberFormat = NumberFormatStyle.COMMA_DECIMAL, dateFormat = DateFormatStyle.MDY) }
+        assertEquals(DateFormatStyle.DMY, repo.current().dateFormat)
     }
 
     @Test
@@ -36,6 +63,7 @@ class SettingsRepositoryTest {
             autoFetchRates = false,
             autoFetchPrices = false,
             autoBackup = false,
+            hideZeroAssets = true,
         )
         repo.update { changed }
         assertEquals(changed, repo.current())

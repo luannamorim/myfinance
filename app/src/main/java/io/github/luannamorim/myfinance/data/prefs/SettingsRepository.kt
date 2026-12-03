@@ -8,8 +8,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import io.github.luannamorim.myfinance.domain.model.AppSettings
 import io.github.luannamorim.myfinance.domain.model.Currency
-import io.github.luannamorim.myfinance.domain.model.DateFormatStyle
 import io.github.luannamorim.myfinance.domain.model.NumberFormatStyle
+import io.github.luannamorim.myfinance.domain.model.RegionFormat
 import io.github.luannamorim.myfinance.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -34,6 +34,7 @@ class SettingsRepository @Inject constructor(
         val autoFetchRates = booleanPreferencesKey("auto_fetch_rates")
         val autoFetchPrices = booleanPreferencesKey("auto_fetch_prices")
         val autoBackup = booleanPreferencesKey("auto_backup")
+        val hideZeroAssets = booleanPreferencesKey("hide_zero_assets")
     }
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -47,13 +48,14 @@ class SettingsRepository @Inject constructor(
             val next = transform(prefs.toSettings())
             prefs[Keys.theme] = next.themeMode.name
             prefs[Keys.numberFormat] = next.numberFormat.name
-            prefs[Keys.dateFormat] = next.dateFormat.name
+            prefs[Keys.dateFormat] = next.region.dateFormat.name
             prefs[Keys.defaultCurrency] = next.defaultCurrency.name
             prefs[Keys.displayCurrency] = next.displayCurrency.name
             prefs[Keys.enabledCurrencies] = next.enabledCurrencies.map { it.name }.toSet()
             prefs[Keys.autoFetchRates] = next.autoFetchRates
             prefs[Keys.autoFetchPrices] = next.autoFetchPrices
             prefs[Keys.autoBackup] = next.autoBackup
+            prefs[Keys.hideZeroAssets] = next.hideZeroAssets
         }
     }
 
@@ -64,18 +66,21 @@ class SettingsRepository @Inject constructor(
         update { imported }
     }
 
+    /** The date format follows the number format (one regional format), even where an older version stored a mix. */
     private fun Preferences.toSettings(): AppSettings {
         val defaults = AppSettings()
+        val numberFormat = this[Keys.numberFormat]?.let { enumValueOrNull<NumberFormatStyle>(it) } ?: defaults.numberFormat
         return AppSettings(
             themeMode = this[Keys.theme]?.let { enumValueOrNull<ThemeMode>(it) } ?: defaults.themeMode,
-            numberFormat = this[Keys.numberFormat]?.let { enumValueOrNull<NumberFormatStyle>(it) } ?: defaults.numberFormat,
-            dateFormat = this[Keys.dateFormat]?.let { enumValueOrNull<DateFormatStyle>(it) } ?: defaults.dateFormat,
+            numberFormat = numberFormat,
+            dateFormat = RegionFormat.of(numberFormat).dateFormat,
             defaultCurrency = this[Keys.defaultCurrency]?.let { enumValueOrNull<Currency>(it) } ?: defaults.defaultCurrency,
             displayCurrency = this[Keys.displayCurrency]?.let { enumValueOrNull<Currency>(it) } ?: defaults.displayCurrency,
             enabledCurrencies = this[Keys.enabledCurrencies]?.mapNotNull { enumValueOrNull<Currency>(it) }?.toSet()?.takeIf { it.isNotEmpty() } ?: defaults.enabledCurrencies,
             autoFetchRates = this[Keys.autoFetchRates] ?: defaults.autoFetchRates,
             autoFetchPrices = this[Keys.autoFetchPrices] ?: defaults.autoFetchPrices,
             autoBackup = this[Keys.autoBackup] ?: defaults.autoBackup,
+            hideZeroAssets = this[Keys.hideZeroAssets] ?: defaults.hideZeroAssets,
         )
     }
 }

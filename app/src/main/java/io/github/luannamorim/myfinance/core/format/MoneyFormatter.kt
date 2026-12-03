@@ -48,6 +48,9 @@ class MoneyFormatter(val style: NumberFormatStyle) {
     fun formatNumber(minor: Long, currency: Currency): String =
         decimalFormat(currency.fractionDigits).format(BigDecimal.valueOf(minor, currency.fractionDigits))
 
+    /** A number with exactly [decimals] places, without symbol: `1.234,5000` (a price being typed). */
+    fun formatFixed(value: BigDecimal, decimals: Int): String = decimalFormat(decimals).format(value)
+
     /** A price per share or coin: 2 decimals from 1 up; below 1, up to 8 decimals (at least 2): `US$ 0,00000379`. */
     fun formatUnitPrice(price: BigDecimal, currency: Currency): String {
         val pattern = if (price.abs() >= BigDecimal.ONE) "#,##0.00" else "#,##0.00######"

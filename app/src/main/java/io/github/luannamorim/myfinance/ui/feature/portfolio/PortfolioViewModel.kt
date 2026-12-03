@@ -57,9 +57,14 @@ data class PortfolioUiState(
     val display: Currency = Currency.BRL,
     val totals: PortfolioTotals? = null,
     val slices: List<Pair<Slice, AssetCategory?>> = emptyList(),
-    /** Open assets (filtered by group and selected category), largest value first. */
+    /** Open assets (filtered by group and selected category), largest value first; none at zero while [hideZero]. */
     val assets: List<AssetRow> = emptyList(),
+    /** Closed positions; empty while [hideZero]. */
     val closed: List<AssetRow> = emptyList(),
+    /** Assets at zero (closed, sold out or worth nothing) are left out of the lists (a setting). */
+    val hideZero: Boolean = false,
+    /** How many of the assets the lists can show are at zero, hidden or not: the hide/show action appears only then. */
+    val zeroCount: Int = 0,
     val empty: Boolean = true,
     /** Cash available today, from Cash Flow: a reference shown in "All", never part of the portfolio figures. */
     val cash: Total? = null,
@@ -93,6 +98,7 @@ fun portfolioState(
     today: LocalDate,
     cash: CashLedger? = null,
     logoFile: (String) -> File? = { null },
+    hideZero: Boolean = false,
 ): PortfolioUiState {
     val converter = Converter(rates)
     val categories = data.categories.associateBy { it.id }
@@ -113,16 +119,23 @@ fun portfolioState(
         val whole = c + (totals?.value?.money?.minor ?: 0)
         BigDecimal(c).divide(BigDecimal(whole), 4, RoundingMode.HALF_EVEN)
     }
+    val selectedCategory = selected?.takeIf { id -> slices.any { it.categoryId == id } }
+    val open = rows.filter { !it.snapshot.closed && (selected == null || it.snapshot.asset.categoryId == selected) }
+        .sortedByDescending { (it.displayValue?.money ?: it.snapshot.value).minor }
+    val closed = rows.filter { it.snapshot.closed }
+    // Closed positions are listed only without a category selected.
+    val zeroCount = open.count { it.snapshot.atZero } + if (selectedCategory == null) closed.size else 0
     return PortfolioUiState(
         loading = false,
         group = group,
-        selectedCategory = selected?.takeIf { id -> slices.any { it.categoryId == id } },
+        selectedCategory = selectedCategory,
         display = display,
         totals = totals,
         slices = slices.map { it to categories[it.categoryId] },
-        assets = rows.filter { !it.snapshot.closed && (selected == null || it.snapshot.asset.categoryId == selected) }
-            .sortedByDescending { (it.displayValue?.money ?: it.snapshot.value).minor },
-        closed = rows.filter { it.snapshot.closed },
+        assets = if (hideZero) open.filterNot { it.snapshot.atZero } else open,
+        closed = if (hideZero) emptyList() else closed,
+        hideZero = hideZero,
+        zeroCount = zeroCount,
         empty = data.assets.isEmpty(),
         cash = cashTotal,
         cashShare = cashShare,
@@ -135,7 +148,7 @@ class PortfolioViewModel @Inject constructor(
     cash: CashRepository,
     private val rates: ExchangeRateRepository,
     private val prices: PriceRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val images: ImageStore,
     private val time: TimeSource,
 ) : ViewModel() {
@@ -148,7 +161,7 @@ class PortfolioViewModel @Inject constructor(
     val refreshResult: StateFlow<PortfolioRefresh?> = _refreshResult
 
     val state: StateFlow<PortfolioUiState> = combine(portfolio.data, cash.ledger, rates.rates, settings.settings, filter) { data, ledger, r, s, f ->
-        portfolioState(data, r, s.displayCurrency, f.first, f.second, time.today(), ledger, images::file)
+        portfolioState(data, r, s.displayCurrency, f.first, f.second, time.today(), ledger, images::file, s.hideZeroAssets)
     }.combine(refreshing) { s, r -> s.copy(refreshing = r) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PortfolioUiState())
 
@@ -168,6 +181,11 @@ class PortfolioViewModel @Inject constructor(
                 refreshing.value = false
             }
         }
+    }
+
+    /** Hides or shows the assets at zero; remembered as a setting. */
+    fun setHideZero(hide: Boolean) {
+        viewModelScope.launch { settings.update { it.copy(hideZeroAssets = hide) } }
     }
 
     fun refreshShown() {

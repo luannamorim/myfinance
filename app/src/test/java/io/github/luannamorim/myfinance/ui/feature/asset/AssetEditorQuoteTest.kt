@@ -132,7 +132,7 @@ class AssetEditorQuoteTest {
         val vm = editor()
         compose.setContent { FinanceTheme { AssetEditorScreen(onClose = {}, viewModel = vm) } }
         compose.waitUntil(5_000) { !vm.state.value.loading }
-        vm.edit { it.copy(tracked = true, acquisitionDate = d("2024-06-03"), quantity = "10", priceText = "1.150,00") }
+        vm.edit { it.copy(tracked = true, acquisitionDate = d("2024-06-03"), quantity = "10", price = BigDecimal("1150")) }
         vm.pickTicker(nvda)
         compose.waitUntil(5_000) { vm.state.value.preview != null }
         val s = vm.state.value
@@ -162,7 +162,7 @@ class AssetEditorQuoteTest {
         val s = vm.state.awaitUntil { it.searchError }
         assertTrue(s.matches.isEmpty())
         assertFalse(s.searching)
-        vm.edit { it.copy(name = "NVDA", categoryId = category("asset.stocks"), quantity = "10", priceText = "121,28") }
+        vm.edit { it.copy(name = "NVDA", categoryId = category("asset.stocks"), quantity = "10", price = BigDecimal("121.28")) }
         assertFalse(vm.save())
         assertTrue(vm.state.awaitUntil { it.tickerError }.tickerError)
         assertTrue(portfolio.data.first().assets.isEmpty())
@@ -194,7 +194,7 @@ class AssetEditorQuoteTest {
         vm.edit { it.copy(tracked = true) }
         vm.pickTicker(nvda)
         vm.state.awaitUntil { it.categoryId != null }
-        vm.edit { it.copy(quantity = "1.5", priceText = "") }
+        vm.edit { it.copy(quantity = "1.5", price = null) }
         assertFalse(vm.save())
         val s = vm.state.awaitUntil { it.quantityError }
         assertTrue(s.priceError)
@@ -274,7 +274,7 @@ class AssetEditorQuoteTest {
         val store = ViewModelStore()
         val vm = ViewModelProvider.create(store, viewModelFactory { initializer { editor() } })[AssetEditorViewModel::class]
         vm.state.awaitUntil { !it.loading }
-        vm.edit { it.copy(tracked = true, quantity = "10", priceText = "121,28") }
+        vm.edit { it.copy(tracked = true, quantity = "10", price = BigDecimal("121.28")) }
         vm.pickTicker(nvda)
         vm.state.awaitUntil { it.categoryId != null && it.preview != null }
         client.chartRequests.clear()
@@ -295,7 +295,7 @@ class AssetEditorQuoteTest {
         val vm = editor()
         val state = runBlocking {
             vm.state.awaitUntil { !it.loading && it.categories.isNotEmpty() }
-            vm.edit { it.copy(tracked = true, acquisitionDate = d("2024-06-03"), quantity = "10", priceText = "1.150,00", institution = "Avenue") }
+            vm.edit { it.copy(tracked = true, acquisitionDate = d("2024-06-03"), quantity = "10", price = BigDecimal("1150"), institution = "Avenue") }
             vm.pickTicker(nvda)
             vm.state.awaitUntil { it.categoryId != null && it.preview != null }
         }

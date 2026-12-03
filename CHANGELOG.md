@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Portfolio: *Hide N assets at zero*, at the end of the list, leaves closed positions and assets worth nothing (a stock sold out included) out of the list; *Show N assets at zero* brings them back. The choice is remembered. Only the list changes: the totals, the donut and the charts stay the same.
+
+### Changed
+- Settings: *Number format* and *Date format* give way to one *Regional format*, Brazil (`1.234,56` and `31/12/2026`) or United States (`1,234.56` and `12/31/2026`), with an example under it. A mix chosen before (e.g. `1,234.56` with `DD/MM/YYYY`) now follows the number format.
+- Price per share or coin (new stock, ETF or crypto, Buy and Sell) is now a masked field like the other amounts: the digits fill in from the cents (12128 → 121,28), with the thousands grouped and no separator to type. A coin quoted below US$ 1 gets more places (0,1534 or 0,00001234). The quantity stays free, as it can be fractional.
+
 ## [1.9.0] - 2026-11-27
 
 ### Added

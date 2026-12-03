@@ -10,9 +10,24 @@ enum class NumberFormatStyle { COMMA_DECIMAL, DOT_DECIMAL }
 /** How dates are written: `DD/MM/YYYY` (default) or `MM/DD/YYYY`. */
 enum class DateFormatStyle { DMY, MDY }
 
+/** A country's standard for numbers and dates, chosen as one (Settings → Regional format). */
+enum class RegionFormat(val numberFormat: NumberFormatStyle, val dateFormat: DateFormatStyle) {
+    /** `1.234,56` and `31/12/2026`. */
+    BRAZIL(NumberFormatStyle.COMMA_DECIMAL, DateFormatStyle.DMY),
+
+    /** `1,234.56` and `12/31/2026`. */
+    UNITED_STATES(NumberFormatStyle.DOT_DECIMAL, DateFormatStyle.MDY),
+    ;
+
+    companion object {
+        fun of(numberFormat: NumberFormatStyle): RegionFormat = entries.first { it.numberFormat == numberFormat }
+    }
+}
+
 @Serializable
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
+    /** Stored as the two styles (backups stay readable both ways); they move together through [region]. */
     val numberFormat: NumberFormatStyle = NumberFormatStyle.COMMA_DECIMAL,
     val dateFormat: DateFormatStyle = DateFormatStyle.DMY,
     /** Currency preselected for new transactions, assets and balances. */
@@ -26,7 +41,15 @@ data class AppSettings(
     /** Fetch US stock, ETF and crypto quotes from Yahoo Finance automatically. */
     val autoFetchPrices: Boolean = true,
     val autoBackup: Boolean = true,
-)
+    /** Portfolio: leave out assets at zero (closed, sold out or worth nothing) from the lists. */
+    val hideZeroAssets: Boolean = false,
+) {
+    /** The regional format, from the number format: the date format always follows it. */
+    val region: RegionFormat get() = RegionFormat.of(numberFormat)
+}
+
+/** Numbers and dates in [region]'s standard. */
+fun AppSettings.withRegion(region: RegionFormat): AppSettings = copy(numberFormat = region.numberFormat, dateFormat = region.dateFormat)
 
 /**
  * Turns [currency] on or off for the display switch. The last one on can't be turned off; turning off

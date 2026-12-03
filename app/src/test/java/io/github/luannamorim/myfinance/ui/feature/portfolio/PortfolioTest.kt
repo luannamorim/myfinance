@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.luannamorim.myfinance.data.prefs.PriceError
 import io.github.luannamorim.myfinance.data.prefs.RateError
 import io.github.luannamorim.myfinance.data.repository.PriceRefreshResult
@@ -159,6 +160,46 @@ class PortfolioTest {
         val selected = portfolioState(data, rates, Currency.BRL, null, 1L, today)
         assertEquals(listOf("Tesouro Selic"), selected.assets.map { it.snapshot.asset.name })
         assertEquals(1L, selected.selectedCategory)
+    }
+
+    @Test
+    fun zeroAssets_hiddenOnRequest_withAnActionToShowThem() {
+        // Savings had everything withdrawn (worth zero); Old CDB is a closed position.
+        val savings = asset("Savings", 1)
+        val withZero = data.copy(
+            assets = data.assets + savings,
+            flows = data.flows + (savings.id to listOf(flow(savings, brl("2000.00"), "2026-01-10"), flow(savings, brl("2000.00"), "2026-05-02", FlowKind.WITHDRAWAL))),
+        )
+        val shown = portfolioState(withZero, rates, Currency.BRL, null, null, today)
+        assertEquals(2, shown.zeroCount)
+        assertEquals(listOf("Car", "VOO", "Tesouro Selic", "Savings"), shown.assets.map { it.snapshot.asset.name })
+        assertEquals(listOf("Old CDB"), shown.closed.map { it.snapshot.asset.name })
+
+        val hidden = portfolioState(withZero, rates, Currency.BRL, null, null, today, hideZero = true)
+        assertEquals(2, hidden.zeroCount)
+        assertEquals(listOf("Car", "VOO", "Tesouro Selic"), hidden.assets.map { it.snapshot.asset.name })
+        assertTrue(hidden.closed.isEmpty())
+        // Only the lists change: the figures stay.
+        assertEquals(shown.totals, hidden.totals)
+        assertEquals(shown.slices, hidden.slices)
+
+        // With a category selected, closed positions aren't listed, so only Savings counts.
+        assertEquals(1, portfolioState(withZero, rates, Currency.BRL, null, 1L, today, hideZero = true).zeroCount)
+
+        var hide: Boolean? = null
+        val state = mutableStateOf(shown)
+        compose.setContent { FinanceTheme { PortfolioContent(state.value, PortfolioActions(onHideZero = { hide = it })) } }
+        compose.onNodeWithText("Hide 2 assets at zero").performScrollTo().performClick()
+        assertEquals(true, hide)
+        state.value = hidden
+        compose.onNodeWithText("Old CDB").assertDoesNotExist()
+        compose.onNodeWithText("Savings").assertDoesNotExist()
+        compose.onNodeWithText("Show 2 assets at zero").performScrollTo().performClick()
+        assertEquals(false, hide)
+
+        // Nothing at zero: no action.
+        state.value = portfolioState(data.copy(assets = data.assets - old), rates, Currency.BRL, null, null, today)
+        compose.onNodeWithText("assets at zero", substring = true).assertDoesNotExist()
     }
 
     @Test

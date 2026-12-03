@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.performTextInput
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.SavedStateHandle
@@ -437,6 +438,41 @@ class AssetTest {
     }
 
     @Test
+    fun tracked_priceField_isMasked() {
+        val id = tracked()
+        price("AAPL", "2026-11-10", "347.19")
+        val vm = detail(id)
+        showDetail(vm)
+        compose.onNodeWithText("Buy").performClick()
+        val field = compose.onNode(hasText("Price per share") and hasSetTextAction())
+        field.assertTextContains("0.00")
+        // Digits fill in from the cents, with the thousands grouped: no separator to type.
+        field.performTextInput("123456")
+        field.assertTextContains("1,234.56")
+        compose.onNode(hasText("Quantity") and hasSetTextAction()).performTextInput("2")
+        compose.onNodeWithText("= US$\u00a02,469.12", substring = true).assertExists()
+    }
+
+    @Test
+    fun tracked_coinBelowOneDollar_priceTakesMorePlaces() {
+        val id = tracked("DOGE-USD", "1000", paid = "150.00", category = "asset.cryptocurrencies")
+        price("DOGE-USD", "2026-11-10", "0.1534")
+        val vm = detail(id)
+        showDetail(vm)
+        compose.waitUntil(5_000) { vm.state.value.snapshot?.price != null }
+        compose.onNodeWithText("Buy").performClick()
+        val field = compose.onNode(hasText("Price per DOGE") and hasSetTextAction())
+        field.assertTextContains("0.0000")
+        field.performTextInput("1612")
+        field.assertTextContains("0.1612")
+        compose.onNode(hasText("Quantity") and hasSetTextAction()).performTextInput("100")
+        compose.onNodeWithText("= US$\u00a016.12", substring = true).assertExists()
+        compose.onAllNodesWithText("Save").onLast().performClick()
+        compose.waitUntil(5_000) { vm.state.value.flows.size == 2 }
+        assertEquals(usd("16.12"), vm.state.value.flows.first().amount)
+    }
+
+    @Test
     fun tracked_buyBeforeSplit_showsSplitNote() {
         val id = tracked("NVDA", date = "2026-11-02")
         price("NVDA", "2026-11-10", "121.79")
@@ -486,7 +522,7 @@ class AssetTest {
         compose.onNodeWithText("Sell some").assertExists()
         compose.onNodeWithText("You hold 2.5 shares on ", substring = true).assertExists()
         compose.onNode(hasText("Quantity") and hasSetTextAction()).performTextInput("3")
-        compose.onNode(hasText("Price per share") and hasSetTextAction()).performTextInput("300")
+        compose.onNode(hasText("Price per share") and hasSetTextAction()).performTextInput("30000")
         compose.onNodeWithText("You only hold 2.5 shares on that date").assertExists()
         compose.onAllNodesWithText("Save").onLast().assertIsNotEnabled()
         captureScreenRoboImage("$SCREENSHOT_DIR/asset_trade_sell_over.png")

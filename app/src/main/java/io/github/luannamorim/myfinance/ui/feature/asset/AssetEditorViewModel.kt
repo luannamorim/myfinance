@@ -8,6 +8,7 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.luannamorim.myfinance.core.format.AmountInput
 import io.github.luannamorim.myfinance.core.format.DecimalInput
+import io.github.luannamorim.myfinance.core.format.PriceInput
 import io.github.luannamorim.myfinance.core.time.TimeSource
 import io.github.luannamorim.myfinance.core.time.today
 import io.github.luannamorim.myfinance.data.images.ImageKind
@@ -100,19 +101,23 @@ data class AssetEditorUiState(
     val searching: Boolean = false,
     val searchError: Boolean = false,
     val ticker: TickerMatch? = null,
-    /** Price per unit as typed in [numberFormat]; tracked mode also reads [quantity] in that format. */
-    val priceText: String = "",
+    /** Price per unit (USD) as typed in the masked field, with [priceDecimals] places shown. */
+    val price: BigDecimal? = null,
     val preview: QuotePreview? = null,
     val previewError: Boolean = false,
     val tickerError: Boolean = false,
     val priceError: Boolean = false,
+    /** Tracked mode reads [quantity] in this format. */
     val numberFormat: NumberFormatStyle = NumberFormatStyle.COMMA_DECIMAL,
 ) {
+    /** Decimal places of the price field: more for a coin quoted below US$ 1 (PriceInput). */
+    val priceDecimals: Int get() = PriceInput.decimalsFor(preview?.price?.price)
+
     /** Tracked mode: the typed quantity when it is a number above zero. */
     val trackedQuantity: BigDecimal? get() = DecimalInput.parse(quantity, numberFormat).getOrNull()?.takeIf { it.signum() > 0 }
 
-    /** Tracked mode: the typed price per unit (USD) when it is a number above zero. */
-    val unitPrice: BigDecimal? get() = DecimalInput.parse(priceText, numberFormat).getOrNull()?.takeIf { it.signum() > 0 }
+    /** Tracked mode: the typed price per unit (USD), as shown, when above zero. */
+    val unitPrice: BigDecimal? get() = PriceInput.shown(price, priceDecimals)?.takeIf { it.signum() > 0 }
 
     /** What was paid: quantity × price per unit, rounded once. */
     val cost: Money?

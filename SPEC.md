@@ -98,7 +98,7 @@ MyFinance is a single-user app where the user enters everything by hand, sees ca
 
 ### Settings
 
-26. MUST allow: opening balances, balance adjustment, default currency for new entries, display currency, automatic rate fetching (on/off), manual rate entry, automatic backup (on/off), number format (1.234,56 / 1,234.56), date format (DD/MM/YYYY / MM/DD/YYYY), theme (Dark default, Light, System), language (opens the system per-app language screen on Android 13+), category management, backup, CSV export, privacy information and app information.
+26. MUST allow: opening balances, balance adjustment, default currency for new entries, display currency, automatic rate fetching (on/off), manual rate entry, automatic backup (on/off), regional format (Brazil: 1.234,56 and DD/MM/YYYY / United States: 1,234.56 and MM/DD/YYYY, chosen together), theme (Dark default, Light, System), language (opens the system per-app language screen on Android 13+), category management, backup, CSV export, privacy information and app information.
 
 ### Backup and export
 
@@ -129,7 +129,7 @@ MyFinance is a single-user app where the user enters everything by hand, sees ca
 - **Security:** Android auto backup disabled; backups AES-256-GCM (streaming) with PBKDF2-SHA256 (600k) password-derived key; imported files validated (zip-slip, limits, hashes). Local database relies on app sandbox + file-based encryption (documented in `docs/SECURITY.md`).
 - **Experience:** dark theme first and complete light theme; phones and large screens; 150–250 ms motion; 48 dp minimum targets; large font scales; tabular figures for amounts.
 - **Compatibility:** Android 8.0 (API 26)+, target API 37.
-- **Language and formats:** English by default with a Brazilian Portuguese translation (device language). Number format default `1.234,56`, date format default `DD/MM/YYYY`, both configurable; currency symbols `R$` and `US$`; dates evaluated in the device time zone (America/Sao_Paulo for the target user).
+- **Language and formats:** English by default with a Brazilian Portuguese translation (device language). Regional format default Brazil (`1.234,56`, `DD/MM/YYYY`); United States (`1,234.56`, `MM/DD/YYYY`) switches both; currency symbols `R$` and `US$`; dates evaluated in the device time zone (America/Sao_Paulo for the target user).
 
 ## Visual identity
 

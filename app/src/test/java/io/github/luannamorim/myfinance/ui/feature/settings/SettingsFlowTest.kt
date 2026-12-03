@@ -11,6 +11,7 @@ import io.github.luannamorim.myfinance.core.format.Formats
 import io.github.luannamorim.myfinance.domain.model.AppSettings
 import io.github.luannamorim.myfinance.domain.model.Currency
 import io.github.luannamorim.myfinance.domain.model.Money
+import io.github.luannamorim.myfinance.domain.model.DateFormatStyle
 import io.github.luannamorim.myfinance.domain.model.NumberFormatStyle
 import io.github.luannamorim.myfinance.testutil.PHONE_TALL
 import io.github.luannamorim.myfinance.testutil.snapBothThemes
@@ -37,7 +38,7 @@ class SettingsFlowTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun changingNumberFormat_reformatsAmounts() {
+    fun changingRegion_reformatsAmountsAndDates() {
         var settings by mutableStateOf(AppSettings())
         compose.setContent {
             FinanceTheme {
@@ -50,9 +51,15 @@ class SettingsFlowTest {
             }
         }
         compose.onNodeWithText("R$ 1.234,56").assertIsDisplayed()
-        compose.onNodeWithText("1,234.56").performScrollTo().performClick()
+        compose.onNodeWithText("Numbers 1.234,56 · dates 31/12/2026").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("United States").performScrollTo().performClick()
         assertEquals(NumberFormatStyle.DOT_DECIMAL, settings.numberFormat)
+        assertEquals(DateFormatStyle.MDY, settings.dateFormat)
         compose.onNodeWithText("R$ 1,234.56").assertIsDisplayed()
+        compose.onNodeWithText("Numbers 1,234.56 · dates 12/31/2026").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Brazil").performScrollTo().performClick()
+        assertEquals(NumberFormatStyle.COMMA_DECIMAL, settings.numberFormat)
+        assertEquals(DateFormatStyle.DMY, settings.dateFormat)
     }
 
     @Test

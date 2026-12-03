@@ -102,10 +102,10 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_system">System</string>
-    <string name="settings_number_format">Number format</string>
-    <string name="settings_date_format">Date format</string>
-    <string name="settings_date_dmy">DD/MM/YYYY</string>
-    <string name="settings_date_mdy">MM/DD/YYYY</string>
+    <string name="settings_region">Regional format</string>
+    <string name="settings_region_brazil">Brazil</string>
+    <string name="settings_region_us">United States</string>
+    <string name="settings_region_example">Numbers %1$s · dates %2$s</string>
 
     <!-- Recurrence -->
     <string name="repeat_never">Never</string>
@@ -455,6 +455,14 @@
     <string name="portfolio_last_valuation">Last valuation %1$s</string>
     <string name="portfolio_realized">Realized from closed positions</string>
     <string name="portfolio_closed">Closed positions</string>
+    <plurals name="portfolio_hide_zero">
+        <item quantity="one">Hide %d asset at zero</item>
+        <item quantity="other">Hide %d assets at zero</item>
+    </plurals>
+    <plurals name="portfolio_show_zero">
+        <item quantity="one">Show %d asset at zero</item>
+        <item quantity="other">Show %d assets at zero</item>
+    </plurals>
     <string name="portfolio_charts">Charts</string>
     <string name="portfolio_charts_hint">Net worth, value vs invested, performance</string>
     <string name="portfolio_show_all">Show all categories</string>

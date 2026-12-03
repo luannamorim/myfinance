@@ -26,10 +26,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.luannamorim.myfinance.R
+import io.github.luannamorim.myfinance.core.format.DateFormats
+import io.github.luannamorim.myfinance.core.format.MoneyFormatter
 import io.github.luannamorim.myfinance.domain.model.AppSettings
-import io.github.luannamorim.myfinance.domain.model.DateFormatStyle
-import io.github.luannamorim.myfinance.domain.model.NumberFormatStyle
+import io.github.luannamorim.myfinance.domain.model.Currency
+import io.github.luannamorim.myfinance.domain.model.RegionFormat
 import io.github.luannamorim.myfinance.domain.model.ThemeMode
+import io.github.luannamorim.myfinance.domain.model.withRegion
+import io.github.luannamorim.myfinance.ui.common.LocalFormats
 import io.github.luannamorim.myfinance.ui.components.ChoiceRow
 import io.github.luannamorim.myfinance.ui.components.ConfirmDialog
 import io.github.luannamorim.myfinance.ui.components.FinanceCard
@@ -38,6 +42,7 @@ import io.github.luannamorim.myfinance.ui.components.SectionHeader
 import io.github.luannamorim.myfinance.ui.components.TabScreen
 import io.github.luannamorim.myfinance.ui.theme.FinanceTheme
 import io.github.luannamorim.myfinance.ui.theme.Spacing
+import java.time.LocalDate
 
 data class SettingsActions(
     val onUpdate: ((AppSettings) -> AppSettings) -> Unit = {},
@@ -58,7 +63,7 @@ fun SettingsScreen(actions: SettingsActions, viewModel: SettingsViewModel = hilt
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         uri?.let(viewModel::exportTo)
     }
-    val fileName = "myfinance-export-" + java.time.LocalDate.now().toString().replace("-", "") + ".zip"
+    val fileName = "myfinance-export-" + LocalDate.now().toString().replace("-", "") + ".zip"
     SettingsContent(
         state,
         actions.copy(
@@ -95,18 +100,16 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: 
             )
             Spacer(Modifier.height(Spacing.l))
             ChoiceRow(
-                stringResource(R.string.settings_number_format),
-                listOf(NumberFormatStyle.COMMA_DECIMAL to "1.234,56", NumberFormatStyle.DOT_DECIMAL to "1,234.56"),
-                selected = s.numberFormat,
-                onSelect = { style -> actions.onUpdate { it.copy(numberFormat = style) } },
+                stringResource(R.string.settings_region),
+                listOf(
+                    RegionFormat.BRAZIL to stringResource(R.string.settings_region_brazil),
+                    RegionFormat.UNITED_STATES to stringResource(R.string.settings_region_us),
+                ),
+                selected = s.region,
+                onSelect = { region -> actions.onUpdate { it.withRegion(region) } },
             )
-            Spacer(Modifier.height(Spacing.l))
-            ChoiceRow(
-                stringResource(R.string.settings_date_format),
-                listOf(DateFormatStyle.DMY to stringResource(R.string.settings_date_dmy), DateFormatStyle.MDY to stringResource(R.string.settings_date_mdy)),
-                selected = s.dateFormat,
-                onSelect = { style -> actions.onUpdate { it.copy(dateFormat = style) } },
-            )
+            Spacer(Modifier.height(Spacing.s))
+            RegionExample(s.region)
         }
 
         SectionHeader(stringResource(R.string.settings_data), Modifier.padding(top = Spacing.s))
@@ -137,4 +140,13 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: 
             onDismiss = { exportWarning = false },
         )
     }
+}
+
+/** How [region] writes a number and a date: "Numbers 1.234,56 · dates 31/12/2026". */
+@Composable
+private fun RegionExample(region: RegionFormat) {
+    val locale = LocalFormats.current.dates.locale
+    val number = MoneyFormatter(region.numberFormat).formatNumber(123_456, Currency.BRL)
+    val date = DateFormats(region.dateFormat, locale).date(LocalDate.of(2026, 12, 31))
+    Text(stringResource(R.string.settings_region_example, number, date), style = FinanceTheme.type.caption, color = FinanceTheme.colors.textSecondary)
 }

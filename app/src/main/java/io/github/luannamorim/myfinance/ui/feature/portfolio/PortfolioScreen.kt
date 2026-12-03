@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,6 +79,7 @@ data class PortfolioActions(
     val onCharts: () -> Unit = {},
     val onOpenCash: () -> Unit = {},
     val onRefresh: () -> Unit = {},
+    val onHideZero: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -94,7 +96,7 @@ fun PortfolioScreen(actions: PortfolioActions, viewModel: PortfolioViewModel = h
     }
     val c = FinanceTheme.colors
     Box {
-        PortfolioContent(state, actions.copy(onGroup = viewModel::setGroup, onSelect = viewModel::select, onRefresh = viewModel::refresh))
+        PortfolioContent(state, actions.copy(onGroup = viewModel::setGroup, onSelect = viewModel::select, onRefresh = viewModel::refresh, onHideZero = viewModel::setHideZero))
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(Spacing.m)) {
             Snackbar(it, containerColor = c.surfaceRaised, contentColor = c.textPrimary)
         }
@@ -236,6 +238,12 @@ fun PortfolioContent(state: PortfolioUiState, actions: PortfolioActions, modifie
         if (state.closed.isNotEmpty() && state.selectedCategory == null) {
             SectionHeader(stringResource(R.string.portfolio_closed), Modifier.padding(top = Spacing.s))
             state.closed.forEach { AssetCard(it, actions.onOpen) }
+        }
+        if (state.zeroCount > 0) {
+            TextAction(
+                pluralStringResource(if (state.hideZero) R.plurals.portfolio_show_zero else R.plurals.portfolio_hide_zero, state.zeroCount, state.zeroCount),
+                onClick = { actions.onHideZero(!state.hideZero) },
+            )
         }
         NavRow(Icons.AutoMirrored.Rounded.ShowChart, stringResource(R.string.portfolio_charts), stringResource(R.string.portfolio_charts_hint), actions.onCharts, Modifier.padding(top = Spacing.s))
     }

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import io.github.luannamorim.myfinance.R
 import io.github.luannamorim.myfinance.core.format.AmountInput
 import io.github.luannamorim.myfinance.core.format.DecimalInput
+import io.github.luannamorim.myfinance.core.format.PriceInput
 import io.github.luannamorim.myfinance.domain.fx.ExchangeRates
 import io.github.luannamorim.myfinance.domain.market.Split
 import io.github.luannamorim.myfinance.domain.market.Ticker
@@ -40,6 +41,7 @@ import io.github.luannamorim.myfinance.ui.components.ChoiceRow
 import io.github.luannamorim.myfinance.ui.components.CurrencyInput
 import io.github.luannamorim.myfinance.ui.components.DateSelector
 import io.github.luannamorim.myfinance.ui.components.FinanceTextField
+import io.github.luannamorim.myfinance.ui.components.PriceField
 import io.github.luannamorim.myfinance.ui.components.PrimaryButton
 import io.github.luannamorim.myfinance.ui.theme.FinanceTheme
 import io.github.luannamorim.myfinance.ui.theme.Spacing
@@ -190,12 +192,14 @@ fun TradeSheet(
     rates: ExchangeRates,
     heldOn: (LocalDate) -> BigDecimal = { held },
     splits: List<Split> = emptyList(),
+    quote: BigDecimal? = null,
 ) {
     val c = FinanceTheme.colors
     val money = LocalFormats.current.money
     val currency = Currency.USD
     var kind by rememberSaveable { mutableStateOf(if (sell) FlowKind.PARTIAL_DISPOSAL else FlowKind.CONTRIBUTION) }
     var quantityText by rememberSaveable { mutableStateOf("") }
+    // The typed price as a plain number ("121.28"), so it keeps its value if the field's places change.
     var priceText by rememberSaveable { mutableStateOf("") }
     var date by rememberSaveable { mutableStateOf(today) }
     var linked by rememberSaveable { mutableStateOf(false) }
@@ -206,9 +210,11 @@ fun TradeSheet(
     val all = kind == FlowKind.FULL_DISPOSAL
     val heldThen = heldOn(date)
     val quantityParsed = DecimalInput.parse(quantityText, money.style)
-    val priceParsed = DecimalInput.parse(priceText, money.style)
+    // The price field's places follow today's quote: a coin below US$ 1 gets more.
+    val priceDecimals = PriceInput.decimalsFor(quote)
     val quantity = if (all) heldThen else quantityParsed.getOrNull()?.takeIf { it.signum() > 0 }
-    val price = priceParsed.getOrNull()?.takeIf { it.signum() > 0 }
+    val typedPrice = priceText.toBigDecimalOrNull()
+    val price = PriceInput.shown(typedPrice, priceDecimals)?.takeIf { it.signum() > 0 }
     val over = sell && !all && quantity != null && quantity > heldThen
     val total = if (quantity != null && price != null) Holdings.cost(quantity, price, currency)?.takeIf { it.minor > 0 } else null
     val example = DecimalInput.example(money.style)
@@ -237,15 +243,13 @@ fun TradeSheet(
                 supportingText = if (!all && quantityParsed.isFailure) stringResource(R.string.asset_number_invalid, example) else null,
                 enabled = !all,
             )
-            FinanceTextField(
-                value = priceText,
-                onValueChange = { priceText = it },
+            PriceField(
+                digits = PriceInput.digitsOf(typedPrice, priceDecimals),
+                decimals = priceDecimals,
+                currency = currency,
+                onDigits = { priceText = PriceInput.valueOf(it, priceDecimals)?.toPlainString().orEmpty() },
                 label = if (coin != null) stringResource(R.string.asset_price_per_coin, coin) else stringResource(R.string.asset_price_per_share),
                 modifier = Modifier.weight(1f),
-                keyboardType = KeyboardType.Decimal,
-                prefix = currency.symbol + " ",
-                isError = priceParsed.isFailure,
-                supportingText = if (priceParsed.isFailure) stringResource(R.string.asset_number_invalid, example) else null,
             )
         }
         val totalText = total?.let { stringResource(R.string.asset_total_paid, money.format(it)) }
