@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.10.1] - 2026-12-03
 
 ### Changed
 - Numbers and dates now follow the display currency, the flag on the Overview: R$ writes them as in Brazil (`1.234,56` and `31/12/2026`), US$ as in the United States (`1,234.56` and `12/31/2026`). *Regional format* leaves Settings; Settings → Currency shows the example under *Show totals in*.
