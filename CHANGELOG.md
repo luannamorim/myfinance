@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.10.0] - 2026-12-03
 
 ### Added
 - Portfolio: *Hide N assets at zero*, at the end of the list, leaves closed positions and assets worth nothing (a stock sold out included) out of the list; *Show N assets at zero* brings them back. The choice is remembered. Only the list changes: the totals, the donut and the charts stay the same.
