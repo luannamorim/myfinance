@@ -10,7 +10,7 @@ enum class NumberFormatStyle { COMMA_DECIMAL, DOT_DECIMAL }
 /** How dates are written: `DD/MM/YYYY` (default) or `MM/DD/YYYY`. */
 enum class DateFormatStyle { DMY, MDY }
 
-/** A country's standard for numbers and dates, chosen as one (Settings → Regional format). */
+/** A country's standard for numbers and dates. It follows the display currency (the Overview flag). */
 enum class RegionFormat(val numberFormat: NumberFormatStyle, val dateFormat: DateFormatStyle) {
     /** `1.234,56` and `31/12/2026`. */
     BRAZIL(NumberFormatStyle.COMMA_DECIMAL, DateFormatStyle.DMY),
@@ -20,19 +20,20 @@ enum class RegionFormat(val numberFormat: NumberFormatStyle, val dateFormat: Dat
     ;
 
     companion object {
-        fun of(numberFormat: NumberFormatStyle): RegionFormat = entries.first { it.numberFormat == numberFormat }
+        /** The standard of [currency]'s country: R$ is Brazil's, US$ the United States'. */
+        fun of(currency: Currency): RegionFormat = when (currency) {
+            Currency.BRL -> BRAZIL
+            Currency.USD -> UNITED_STATES
+        }
     }
 }
 
 @Serializable
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.DARK,
-    /** Stored as the two styles (backups stay readable both ways); they move together through [region]. */
-    val numberFormat: NumberFormatStyle = NumberFormatStyle.COMMA_DECIMAL,
-    val dateFormat: DateFormatStyle = DateFormatStyle.DMY,
     /** Currency preselected for new transactions, assets and balances. */
     val defaultCurrency: Currency = Currency.BRL,
-    /** Currency every amount is shown in (Overview, Cash Flow, Portfolio, History). */
+    /** Currency every amount is shown in (Overview, Cash Flow, Portfolio, History); it also sets [region]. */
     val displayCurrency: Currency = Currency.BRL,
     /** Currencies the Overview flag switches between (Settings → Currency). Never empty. */
     val enabledCurrencies: Set<Currency> = Currency.entries.toSet(),
@@ -44,12 +45,9 @@ data class AppSettings(
     /** Portfolio: leave out assets at zero (closed, sold out or worth nothing) from the lists. */
     val hideZeroAssets: Boolean = false,
 ) {
-    /** The regional format, from the number format: the date format always follows it. */
-    val region: RegionFormat get() = RegionFormat.of(numberFormat)
+    /** How numbers and dates are written: the display currency's country standard. */
+    val region: RegionFormat get() = RegionFormat.of(displayCurrency)
 }
-
-/** Numbers and dates in [region]'s standard. */
-fun AppSettings.withRegion(region: RegionFormat): AppSettings = copy(numberFormat = region.numberFormat, dateFormat = region.dateFormat)
 
 /**
  * Turns [currency] on or off for the display switch. The last one on can't be turned off; turning off

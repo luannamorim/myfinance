@@ -99,10 +99,6 @@
     <string name="settings_theme_dark">Escuro</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_system">Sistema</string>
-    <string name="settings_region">Formato regional</string>
-    <string name="settings_region_brazil">Brasil</string>
-    <string name="settings_region_us">Estados Unidos</string>
-    <string name="settings_region_example">Números %1$s · datas %2$s</string>
 
     <!-- Recurrence -->
     <string name="repeat_never">Não repete</string>
@@ -309,6 +305,7 @@
     <string name="currency_hint">R$ e US$, PTAX, ações e cripto</string>
     <string name="currency_default">Padrão para novos lançamentos</string>
     <string name="currency_display">Mostrar totais em</string>
+    <string name="currency_display_format">Números e datas seguem essa moeda: %1$s · %2$s</string>
     <string name="currency_auto">Buscar cotações</string>
     <string name="currency_auto_hint">PTAX diária do dólar no Banco Central (api.bcb.gov.br). Só datas são enviadas.</string>
     <string name="currency_update">Atualizar agora</string>

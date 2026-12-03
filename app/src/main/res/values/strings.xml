@@ -102,10 +102,6 @@
     <string name="settings_theme_dark">Dark</string>
     <string name="settings_theme_light">Light</string>
     <string name="settings_theme_system">System</string>
-    <string name="settings_region">Regional format</string>
-    <string name="settings_region_brazil">Brazil</string>
-    <string name="settings_region_us">United States</string>
-    <string name="settings_region_example">Numbers %1$s · dates %2$s</string>
 
     <!-- Recurrence -->
     <string name="repeat_never">Never</string>
@@ -306,6 +302,7 @@
     <string name="currency_hint">R$ and US$, PTAX, stocks and crypto</string>
     <string name="currency_default">Default for new entries</string>
     <string name="currency_display">Show totals in</string>
+    <string name="currency_display_format">Numbers and dates follow it: %1$s · %2$s</string>
     <string name="currency_auto">Fetch exchange rates</string>
     <string name="currency_auto_hint">Daily USD/BRL PTAX from the Banco Central (api.bcb.gov.br). Only dates are sent.</string>
     <string name="currency_update">Update now</string>

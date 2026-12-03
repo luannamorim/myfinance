@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
             val locale = LocalConfiguration.current.locales[0]
-            val formats = remember(settings.numberFormat, settings.dateFormat, locale) { Formats.from(settings, locale) }
+            val formats = remember(settings.region, locale) { Formats.of(settings.region, locale) }
             FinanceTheme(settings.themeMode) {
                 CompositionLocalProvider(LocalFormats provides formats) {
                     FinanceNavHost(openBackupRequest = openBackupRequest.intValue)

@@ -175,7 +175,7 @@ class AssetEditorViewModel @Inject constructor(
             if (id == 0L) {
                 val current = settings.current()
                 defaultCurrency = current.defaultCurrency
-                form.update { it.copy(loading = false, currency = current.defaultCurrency, numberFormat = current.numberFormat) }
+                form.update { it.copy(loading = false, currency = current.defaultCurrency, numberFormat = current.region.numberFormat) }
             } else {
                 val asset = portfolio.asset(id) ?: return@launch form.update { it.copy(done = true) }
                 originalImage = asset.imagePath

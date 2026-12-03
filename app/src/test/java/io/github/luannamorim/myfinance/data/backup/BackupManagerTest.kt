@@ -15,7 +15,6 @@ import io.github.luannamorim.myfinance.domain.backup.BackupHeader
 import io.github.luannamorim.myfinance.domain.backup.KeyDerivation
 import io.github.luannamorim.myfinance.domain.backup.ManifestMeta
 import io.github.luannamorim.myfinance.domain.model.Currency
-import io.github.luannamorim.myfinance.domain.model.NumberFormatStyle
 import io.github.luannamorim.myfinance.domain.model.ThemeMode
 import io.github.luannamorim.myfinance.testutil.BackupEnv
 import io.github.luannamorim.myfinance.testutil.TEST_ITERATIONS
@@ -77,14 +76,14 @@ class BackupManagerTest {
         val path = photo("p")
         val photoBytes = images.file(path).readBytes()
         env.populateEverything(assetImage = path)
-        env.settings.update { it.copy(themeMode = ThemeMode.LIGHT, numberFormat = NumberFormatStyle.DOT_DECIMAL, displayCurrency = Currency.USD, autoBackup = false) }
+        env.settings.update { it.copy(themeMode = ThemeMode.LIGHT, displayCurrency = Currency.USD, autoBackup = false) }
         val before = SnapshotMapper.export(env.db)
         val backup = backupBytes()
 
         // Wipe local state.
         SnapshotMapper.replaceAll(env.db, BackupDataV1())
         images.delete(path)
-        env.settings.update { it.copy(themeMode = ThemeMode.DARK, numberFormat = NumberFormatStyle.COMMA_DECIMAL, displayCurrency = Currency.BRL, autoBackup = true) }
+        env.settings.update { it.copy(themeMode = ThemeMode.DARK, displayCurrency = Currency.BRL, autoBackup = true) }
         val orphan = photo("orphan")
 
         val result = manager.restore(ByteArrayInputStream(backup), password = null)
@@ -97,7 +96,6 @@ class BackupManagerTest {
         assertFalse("orphan image removed", images.file(orphan).exists())
         val settings = env.settings.current()
         assertEquals(ThemeMode.LIGHT, settings.themeMode)
-        assertEquals(NumberFormatStyle.DOT_DECIMAL, settings.numberFormat)
         assertEquals(Currency.USD, settings.displayCurrency)
         assertFalse(settings.autoBackup)
         assertEquals(1, cancelled)

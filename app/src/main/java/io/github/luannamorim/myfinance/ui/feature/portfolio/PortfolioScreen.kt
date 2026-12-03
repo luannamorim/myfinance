@@ -23,6 +23,8 @@ import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Snackbar
@@ -243,6 +245,8 @@ fun PortfolioContent(state: PortfolioUiState, actions: PortfolioActions, modifie
             TextAction(
                 pluralStringResource(if (state.hideZero) R.plurals.portfolio_show_zero else R.plurals.portfolio_hide_zero, state.zeroCount, state.zeroCount),
                 onClick = { actions.onHideZero(!state.hideZero) },
+                color = c.textSecondary,
+                icon = if (state.hideZero) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
             )
         }
         NavRow(Icons.AutoMirrored.Rounded.ShowChart, stringResource(R.string.portfolio_charts), stringResource(R.string.portfolio_charts_hint), actions.onCharts, Modifier.padding(top = Spacing.s))

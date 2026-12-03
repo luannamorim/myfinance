@@ -6,7 +6,6 @@ import io.github.luannamorim.myfinance.domain.model.DateFormatStyle
 import io.github.luannamorim.myfinance.domain.model.NumberFormatStyle
 import io.github.luannamorim.myfinance.domain.model.RegionFormat
 import io.github.luannamorim.myfinance.domain.model.ThemeMode
-import io.github.luannamorim.myfinance.domain.model.withRegion
 import io.github.luannamorim.myfinance.testutil.testSettings
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -18,8 +17,6 @@ class SettingsRepositoryTest {
     fun defaults_matchTheSpec() = runBlocking {
         val s = testSettings().current()
         assertEquals(ThemeMode.DARK, s.themeMode)
-        assertEquals(NumberFormatStyle.COMMA_DECIMAL, s.numberFormat)
-        assertEquals(DateFormatStyle.DMY, s.dateFormat)
         assertEquals(Currency.BRL, s.defaultCurrency)
         assertEquals(Currency.BRL, s.displayCurrency)
         assertEquals(true, s.autoFetchRates)
@@ -29,26 +26,26 @@ class SettingsRepositoryTest {
     }
 
     @Test
-    fun region_setsBothFormats() = runBlocking {
+    fun region_followsTheDisplayCurrency() = runBlocking {
         val repo = testSettings()
-        repo.update { it.withRegion(RegionFormat.UNITED_STATES) }
-        assertEquals(NumberFormatStyle.DOT_DECIMAL, repo.current().numberFormat)
-        assertEquals(DateFormatStyle.MDY, repo.current().dateFormat)
-        repo.update { it.withRegion(RegionFormat.BRAZIL) }
-        assertEquals(NumberFormatStyle.COMMA_DECIMAL, repo.current().numberFormat)
-        assertEquals(DateFormatStyle.DMY, repo.current().dateFormat)
+        repo.update { it.copy(displayCurrency = Currency.USD) }
+        assertEquals(RegionFormat.UNITED_STATES, repo.current().region)
+        assertEquals(NumberFormatStyle.DOT_DECIMAL, repo.current().region.numberFormat)
+        assertEquals(DateFormatStyle.MDY, repo.current().region.dateFormat)
+        repo.update { it.copy(displayCurrency = Currency.BRL) }
+        assertEquals(RegionFormat.BRAZIL, repo.current().region)
+        assertEquals(NumberFormatStyle.COMMA_DECIMAL, repo.current().region.numberFormat)
+        assertEquals(DateFormatStyle.DMY, repo.current().region.dateFormat)
     }
 
     @Test
-    fun mixedFormats_dateFollowsTheNumberFormat() = runBlocking {
-        // Before the regional format, number and date formats were chosen apart.
-        val old = """{"numberFormat":"DOT_DECIMAL","dateFormat":"DMY"}"""
+    fun formatsChosenBefore_giveWayToTheDisplayCurrency() = runBlocking {
+        // Up to 1.10.0 the number and date formats were chosen in Settings.
+        val old = """{"numberFormat":"DOT_DECIMAL","dateFormat":"MDY","displayCurrency":"BRL"}"""
         val repo = testSettings()
         repo.importJson(old)
-        assertEquals(RegionFormat.UNITED_STATES, repo.current().region)
-        assertEquals(DateFormatStyle.MDY, repo.current().dateFormat)
-        repo.update { it.copy(numberFormat = NumberFormatStyle.COMMA_DECIMAL, dateFormat = DateFormatStyle.MDY) }
-        assertEquals(DateFormatStyle.DMY, repo.current().dateFormat)
+        assertEquals(RegionFormat.BRAZIL, repo.current().region)
+        assertEquals(false, "numberFormat" in repo.exportJson())
     }
 
     @Test
@@ -56,8 +53,6 @@ class SettingsRepositoryTest {
         val repo = testSettings()
         val changed = AppSettings(
             themeMode = ThemeMode.LIGHT,
-            numberFormat = NumberFormatStyle.DOT_DECIMAL,
-            dateFormat = DateFormatStyle.MDY,
             defaultCurrency = Currency.USD,
             displayCurrency = Currency.USD,
             autoFetchRates = false,

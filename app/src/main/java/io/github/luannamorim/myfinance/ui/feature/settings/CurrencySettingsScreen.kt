@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.luannamorim.myfinance.R
+import io.github.luannamorim.myfinance.core.format.Formats
 import io.github.luannamorim.myfinance.core.format.RateInput
 import io.github.luannamorim.myfinance.core.time.TimeSource
 import io.github.luannamorim.myfinance.core.time.today
@@ -42,6 +43,7 @@ import io.github.luannamorim.myfinance.domain.model.AppSettings
 import io.github.luannamorim.myfinance.domain.model.Currency
 import io.github.luannamorim.myfinance.domain.model.ExchangeRate
 import io.github.luannamorim.myfinance.domain.model.RateSource
+import io.github.luannamorim.myfinance.domain.model.RegionFormat
 import io.github.luannamorim.myfinance.domain.model.withCurrencyEnabled
 import io.github.luannamorim.myfinance.ui.common.LocalFormats
 import io.github.luannamorim.myfinance.ui.common.displayName
@@ -183,6 +185,7 @@ fun CurrencySettingsContent(state: CurrencyUiState, actions: CurrencyActions) {
         }
         FinanceCard(Modifier.fillMaxWidth()) {
             ChoiceRow(stringResource(R.string.currency_display), shown, s.displayCurrency, { cur -> actions.onUpdate { it.copy(displayCurrency = cur) } })
+            RegionExample(s.region, Modifier.padding(top = Spacing.s))
             Spacer(Modifier.height(Spacing.l))
             ChoiceRow(stringResource(R.string.currency_default), currencies, s.defaultCurrency, { cur -> actions.onUpdate { it.copy(defaultCurrency = cur) } })
         }
@@ -273,4 +276,13 @@ internal fun PriceError.messageRes(): Int = when (this) {
     PriceError.NETWORK -> R.string.stocks_error_network
     PriceError.FORMAT -> R.string.stocks_error_format
     PriceError.NOT_FOUND -> R.string.stocks_error_not_found
+}
+
+/** How the display currency's region writes a number and a date: "Numbers and dates follow it: 1.234,56 · 31/12/2026". */
+@Composable
+private fun RegionExample(region: RegionFormat, modifier: Modifier = Modifier) {
+    val example = Formats.of(region, LocalFormats.current.dates.locale)
+    val number = example.money.formatNumber(123_456, Currency.BRL)
+    val date = example.dates.date(LocalDate.of(2026, 12, 31))
+    Text(stringResource(R.string.currency_display_format, number, date), style = FinanceTheme.type.caption, color = FinanceTheme.colors.textSecondary, modifier = modifier)
 }

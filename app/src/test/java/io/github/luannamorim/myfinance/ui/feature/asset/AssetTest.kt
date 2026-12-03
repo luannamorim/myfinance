@@ -37,12 +37,11 @@ import io.github.luannamorim.myfinance.data.repository.BackupTrigger
 import io.github.luannamorim.myfinance.data.repository.CategoryRepository
 import io.github.luannamorim.myfinance.data.repository.ExchangeRateRepository
 import io.github.luannamorim.myfinance.data.repository.PortfolioRepository
-import io.github.luannamorim.myfinance.domain.model.AppSettings
 import io.github.luannamorim.myfinance.domain.model.Currency
 import io.github.luannamorim.myfinance.domain.model.FlowKind
 import io.github.luannamorim.myfinance.domain.model.Money
-import io.github.luannamorim.myfinance.domain.model.NumberFormatStyle
 import io.github.luannamorim.myfinance.domain.model.PriceSource
+import io.github.luannamorim.myfinance.domain.model.RegionFormat
 import io.github.luannamorim.myfinance.domain.model.ThemeMode
 import io.github.luannamorim.myfinance.testutil.FakeQuoteClient
 import io.github.luannamorim.myfinance.testutil.MainDispatcherRule
@@ -360,10 +359,10 @@ class AssetTest {
         db.marketDao().upsertPrices(listOf(AssetPriceEntity(symbol = symbol, date = d(date).toEpochDay(), price = price, source = PriceSource.YAHOO, fetchedAtMs = fetchedAtMs)))
     }
 
-    /** "2.5 shares × US$ 347.19": the 1,234.56 number format, in English. */
+    /** "2.5 shares × US$ 347.19": the United States format (display in US$), in English. */
     @Composable
     private fun DotFormat(content: @Composable () -> Unit) =
-        CompositionLocalProvider(LocalFormats provides Formats.from(AppSettings(numberFormat = NumberFormatStyle.DOT_DECIMAL), Locale.US), content = content)
+        CompositionLocalProvider(LocalFormats provides Formats.of(RegionFormat.UNITED_STATES, Locale.US), content = content)
 
     private fun showDetail(vm: AssetDetailViewModel) {
         compose.setContent { FinanceTheme { DotFormat { AssetDetailScreen(onBack = {}, onEdit = {}, viewModel = vm) } } }

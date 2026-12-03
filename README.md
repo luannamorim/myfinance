@@ -17,7 +17,7 @@ A private, offline-first Android app to manage cash flow, a portfolio of investm
 - **Net worth:** cash + investments + personal assets, with the composition always visible, in reais or dollars with one tap on the flag. A "+" on the Overview adds a transaction or an asset.
 - **BRL and USD:** every transaction, balance and asset has its currency. Totals and transactions convert to the currency of the flag at the top of the Overview, with the official PTAX rate from the Banco Central do Brasil, fetched when you open the app or with *Update now*; manual rates work offline. The rate and its date are in *Settings → Currency and exchange rate*, and a total that can't be converted is marked with "≈" instead of guessed.
 - **Backup:** an encrypted file (AES-256-GCM streaming, key derived from your recovery password) written to a folder you pick and keep in sync with Google Drive (or any cloud) through a sync app. Runs daily and after changes, keeps the last 7, and supports export and restore with integrity checks. CSV export for spreadsheets.
-- **Settings:** opening balances and balance adjustments, categories, default and display currency, currencies in use, regional format (Brazil: 1.234,56 and DD/MM/YYYY; United States: 1,234.56 and MM/DD/YYYY), dark (default), light or system theme.
+- **Settings:** opening balances and balance adjustments, categories, default and display currency (numbers and dates follow the display currency: R$ writes 1.234,56 and DD/MM/YYYY, US$ writes 1,234.56 and MM/DD/YYYY), currencies in use, dark (default), light or system theme.
 
 ## Screenshots
 

@@ -2,9 +2,7 @@ package io.github.luannamorim.myfinance.ui.feature.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
@@ -26,14 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.luannamorim.myfinance.R
-import io.github.luannamorim.myfinance.core.format.DateFormats
-import io.github.luannamorim.myfinance.core.format.MoneyFormatter
 import io.github.luannamorim.myfinance.domain.model.AppSettings
-import io.github.luannamorim.myfinance.domain.model.Currency
-import io.github.luannamorim.myfinance.domain.model.RegionFormat
 import io.github.luannamorim.myfinance.domain.model.ThemeMode
-import io.github.luannamorim.myfinance.domain.model.withRegion
-import io.github.luannamorim.myfinance.ui.common.LocalFormats
 import io.github.luannamorim.myfinance.ui.components.ChoiceRow
 import io.github.luannamorim.myfinance.ui.components.ConfirmDialog
 import io.github.luannamorim.myfinance.ui.components.FinanceCard
@@ -98,18 +90,6 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: 
                 selected = s.themeMode,
                 onSelect = { mode -> actions.onUpdate { it.copy(themeMode = mode) } },
             )
-            Spacer(Modifier.height(Spacing.l))
-            ChoiceRow(
-                stringResource(R.string.settings_region),
-                listOf(
-                    RegionFormat.BRAZIL to stringResource(R.string.settings_region_brazil),
-                    RegionFormat.UNITED_STATES to stringResource(R.string.settings_region_us),
-                ),
-                selected = s.region,
-                onSelect = { region -> actions.onUpdate { it.withRegion(region) } },
-            )
-            Spacer(Modifier.height(Spacing.s))
-            RegionExample(s.region)
         }
 
         SectionHeader(stringResource(R.string.settings_data), Modifier.padding(top = Spacing.s))
@@ -140,13 +120,4 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: 
             onDismiss = { exportWarning = false },
         )
     }
-}
-
-/** How [region] writes a number and a date: "Numbers 1.234,56 · dates 31/12/2026". */
-@Composable
-private fun RegionExample(region: RegionFormat) {
-    val locale = LocalFormats.current.dates.locale
-    val number = MoneyFormatter(region.numberFormat).formatNumber(123_456, Currency.BRL)
-    val date = DateFormats(region.dateFormat, locale).date(LocalDate.of(2026, 12, 31))
-    Text(stringResource(R.string.settings_region_example, number, date), style = FinanceTheme.type.caption, color = FinanceTheme.colors.textSecondary)
 }

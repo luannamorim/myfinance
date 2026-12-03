@@ -90,8 +90,14 @@ fun TextAction(
     modifier: Modifier = Modifier,
     color: Color = FinanceTheme.colors.accent,
     enabled: Boolean = true,
+    icon: ImageVector? = null,
 ) {
+    val tint = if (enabled) color else FinanceTheme.colors.textTertiary
     TextButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = FinanceShapes.pill) {
-        Text(text, style = FinanceTheme.type.label, color = if (enabled) color else FinanceTheme.colors.textTertiary)
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, style = FinanceTheme.type.label, color = tint)
     }
 }

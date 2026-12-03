@@ -39,7 +39,7 @@ Development is done without a device. The items below validate what only the dev
 - [ ] *Settings → Opening balances*: set R$ 10.000,00 for today; Overview shows available cash R$ 10.000,00.
 - [ ] With the US$ field at 0,00, *Save* is disabled; *Remove* on a saved opening asks first and then shows "Not set"; with a balance adjustment in that currency it is refused with a message.
 - [ ] Set a USD opening balance of US$ 500,00; Overview converts it at the PTAX shown in *Settings → Currency and exchange rate* (the screens no longer show the rate at the bottom).
-- [ ] *Regional format → United States*: numbers turn `1,234.56` and dates `MM/DD/YYYY` on every screen, and the example under it follows. Switch back to *Brazil*.
+- [ ] Overview flag → US$: numbers turn `1,234.56` and dates `MM/DD/YYYY` on every screen (Settings → Currency shows the example under *Show totals in*). Back to R$: `1.234,56` and `DD/MM/YYYY`.
 - [ ] With the phone in Portuguese, the app is in Portuguese; *Settings → Language* opens the system per-app language screen (Android 13+).
 
 ### 2. Cash flow
@@ -89,7 +89,7 @@ Development is done without a device. The items below validate what only the dev
 - [ ] In airplane mode the app keeps the last quote with its date; *Settings → Currency and exchange rate → Stocks and crypto → Update now* shows an error and the last quote stays.
 - [ ] With *Fetch stock and crypto quotes* off, reopening the app (more than 15 minutes later) leaves "Last update" in Settings → Currency and exchange rate → Stocks and crypto unchanged; *Update now* still changes it.
 - [ ] Sell all on NVDA closes the position: value 0, listed under closed positions.
-- [ ] Portfolio: *Hide N assets at zero* (at the end of the list) hides closed positions and assets worth 0 (a tracked asset with every share sold included); the totals don't change. *Show N assets at zero* brings them back; the choice survives a restart.
+- [ ] Portfolio: *Hide N assets at zero* (at the end of the list) hides closed positions and assets worth 0 (a tracked asset with every share sold included); the totals don't change. *Show N assets at zero* brings them back; the choice survives a restart. The action is grey with an eye icon (crossed out to hide, open to show), not green.
 - [ ] Buy on NVDA: the price field fills in from the cents (typing 12128 shows 121,28) and the total follows. On a coin quoted below US$ 1 (e.g. DOGE-USD) the field has more places (0,0000).
 - [ ] Switch the Overview flag to R$: the asset's value matches its US$ value × the PTAX shown in Settings → Currency and exchange rate.
 - [ ] Create "BTC-USD" with 0,05 and a price: the asset detail caption under the value shows "0,05 BTC × US$ … · today's quote" (the flow rows show the units and price of each purchase).

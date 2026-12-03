@@ -8,8 +8,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import io.github.luannamorim.myfinance.domain.model.AppSettings
 import io.github.luannamorim.myfinance.domain.model.Currency
-import io.github.luannamorim.myfinance.domain.model.NumberFormatStyle
-import io.github.luannamorim.myfinance.domain.model.RegionFormat
 import io.github.luannamorim.myfinance.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -26,8 +24,9 @@ class SettingsRepository @Inject constructor(
 ) {
     private object Keys {
         val theme = stringPreferencesKey("theme_mode")
-        val numberFormat = stringPreferencesKey("number_format")
-        val dateFormat = stringPreferencesKey("date_format")
+        /** Up to 1.10.0 the formats were chosen in Settings; now they follow the display currency. */
+        val legacyNumberFormat = stringPreferencesKey("number_format")
+        val legacyDateFormat = stringPreferencesKey("date_format")
         val defaultCurrency = stringPreferencesKey("default_currency")
         val displayCurrency = stringPreferencesKey("display_currency")
         val enabledCurrencies = stringSetPreferencesKey("enabled_currencies")
@@ -47,8 +46,8 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { prefs ->
             val next = transform(prefs.toSettings())
             prefs[Keys.theme] = next.themeMode.name
-            prefs[Keys.numberFormat] = next.numberFormat.name
-            prefs[Keys.dateFormat] = next.region.dateFormat.name
+            prefs.remove(Keys.legacyNumberFormat)
+            prefs.remove(Keys.legacyDateFormat)
             prefs[Keys.defaultCurrency] = next.defaultCurrency.name
             prefs[Keys.displayCurrency] = next.displayCurrency.name
             prefs[Keys.enabledCurrencies] = next.enabledCurrencies.map { it.name }.toSet()
@@ -66,14 +65,10 @@ class SettingsRepository @Inject constructor(
         update { imported }
     }
 
-    /** The date format follows the number format (one regional format), even where an older version stored a mix. */
     private fun Preferences.toSettings(): AppSettings {
         val defaults = AppSettings()
-        val numberFormat = this[Keys.numberFormat]?.let { enumValueOrNull<NumberFormatStyle>(it) } ?: defaults.numberFormat
         return AppSettings(
             themeMode = this[Keys.theme]?.let { enumValueOrNull<ThemeMode>(it) } ?: defaults.themeMode,
-            numberFormat = numberFormat,
-            dateFormat = RegionFormat.of(numberFormat).dateFormat,
             defaultCurrency = this[Keys.defaultCurrency]?.let { enumValueOrNull<Currency>(it) } ?: defaults.defaultCurrency,
             displayCurrency = this[Keys.displayCurrency]?.let { enumValueOrNull<Currency>(it) } ?: defaults.displayCurrency,
             enabledCurrencies = this[Keys.enabledCurrencies]?.mapNotNull { enumValueOrNull<Currency>(it) }?.toSet()?.takeIf { it.isNotEmpty() } ?: defaults.enabledCurrencies,
