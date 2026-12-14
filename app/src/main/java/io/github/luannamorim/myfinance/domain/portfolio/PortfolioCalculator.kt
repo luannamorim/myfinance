@@ -86,12 +86,9 @@ data class ConvertedSnapshot(
 
 /**
  * A tracked asset's move over its last trading day: the shares held × (last close − the close before it), both
- * split-adjusted, in the asset's currency. [base] is the shares × the previous close, what [ratio] is taken over.
+ * split-adjusted, in the asset's currency; [ratio] is the move ÷ the previous close.
  */
-data class DayChange(val amount: Money, val base: Money, val ratio: BigDecimal, val date: LocalDate)
-
-/** Day changes summed in one currency. [ratio] is null when a rate is missing; [date] when the assets' last days differ. */
-data class DayTotal(val amount: Total, val ratio: BigDecimal?, val date: LocalDate?)
+data class DayChange(val amount: Money, val ratio: BigDecimal, val date: LocalDate)
 
 /** Dashboard totals over open assets, plus the realized gain of closed ones. */
 data class PortfolioTotals(
@@ -207,17 +204,7 @@ object PortfolioCalculator {
         val move = last.price - previous.price
         val c = snapshot.asset.currency
         val amount = valueOf(quantity, last.copy(price = move), c) ?: return null
-        val base = valueOf(quantity, previous, c) ?: return null
-        return DayChange(amount, base, move.divide(previous.price, SCALE, RoundingMode.HALF_EVEN), last.date)
-    }
-
-    /** [changes] converted to [to] at the rate of [at], like the values they come from; null when there are none. */
-    fun dayTotal(changes: List<DayChange>, to: Currency, converter: Converter, at: LocalDate): DayTotal? {
-        if (changes.isEmpty()) return null
-        val amount = converter.sum(changes.map { it.amount to at }, to)
-        val base = converter.sum(changes.map { it.base to at }, to)
-        val ratio = if (amount.incomplete || base.incomplete) null else ratio(amount.money.minor, base.money.minor)
-        return DayTotal(amount, ratio, changes.map { it.date }.distinct().singleOrNull())
+        return DayChange(amount, move.divide(previous.price, SCALE, RoundingMode.HALF_EVEN), last.date)
     }
 
     /** The asset at the end of [at], quotes from [data]; null when it had no record yet. */

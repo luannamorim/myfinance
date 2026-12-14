@@ -28,7 +28,6 @@ import io.github.luannamorim.myfinance.domain.portfolio.Allocation
 import io.github.luannamorim.myfinance.domain.portfolio.AssetSnapshot
 import io.github.luannamorim.myfinance.domain.portfolio.ConvertedSnapshot
 import io.github.luannamorim.myfinance.domain.portfolio.DayChange
-import io.github.luannamorim.myfinance.domain.portfolio.DayTotal
 import io.github.luannamorim.myfinance.domain.portfolio.PortfolioCalculator
 import io.github.luannamorim.myfinance.domain.portfolio.PortfolioData
 import io.github.luannamorim.myfinance.domain.portfolio.PortfolioTotals
@@ -65,8 +64,6 @@ data class PortfolioUiState(
     val selectedCategory: Long? = null,
     val display: Currency = Currency.BRL,
     val totals: PortfolioTotals? = null,
-    /** The open tracked assets' last-day moves (group filter only, like [totals]) in the display currency. */
-    val day: DayTotal? = null,
     val slices: List<Pair<Slice, AssetCategory?>> = emptyList(),
     /** Open assets (filtered by group and selected category), largest value first; none at zero while [hideZero]. */
     val assets: List<AssetRow> = emptyList(),
@@ -81,8 +78,6 @@ data class PortfolioUiState(
     val cash: Total? = null,
     /** Cash's part of cash + portfolio when cash is positive (the donut then shows it as a slice). */
     val cashShare: BigDecimal? = null,
-    /** The date the figures are for: a day move on it reads "Today". */
-    val today: LocalDate? = null,
     /** An "Update" run (exchange rates and quotes) is in progress. */
     val refreshing: Boolean = false,
 )
@@ -145,7 +140,6 @@ fun portfolioState(
         selectedCategory = selectedCategory,
         display = display,
         totals = totals,
-        day = PortfolioCalculator.dayTotal(rows.mapNotNull { it.day }, display, converter, today),
         slices = slices.map { it to categories[it.categoryId] },
         assets = if (hideZero) open.filterNot { it.snapshot.atZero } else open,
         closed = if (hideZero) emptyList() else closed,
@@ -154,7 +148,6 @@ fun portfolioState(
         empty = data.assets.isEmpty(),
         cash = cashTotal,
         cashShare = cashShare,
-        today = today,
     )
 }
 

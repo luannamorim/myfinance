@@ -461,7 +461,6 @@ class PortfolioCalculatorTest {
         val m = market("AAPL", listOf("2026-11-19" to "340.00", "2026-11-20" to "347.19"))
         val day = dayOf(aaplFlows, m, "2026-11-20")!!
         assertEquals(usd("17.98"), day.amount) // 2,5 × 7,19 = 17,975
-        assertEquals(usd("850.00"), day.base) // 2,5 × 340
         assertEquals(pct("0.0211470588"), day.ratio) // 7,19 ÷ 340
         assertEquals(d("2026-11-20"), day.date)
     }
@@ -496,27 +495,5 @@ class PortfolioCalculatorTest {
         val manual = asset(Currency.USD)
         val s = PortfolioCalculator.snapshot(manual, listOf(flow(manual, FlowKind.INITIAL, usd("10.00"), "2026-01-10")), emptyList(), m, d("2026-11-20"))!!
         assertNull(PortfolioCalculator.dayChange(s, m, d("2026-11-20")))
-    }
-
-    @Test
-    fun dayTotal_convertsAtTheDayRate_andKeepsACommonDate() {
-        val m = market("AAPL", listOf("2026-11-19" to "340.00", "2026-11-20" to "347.19"))
-        val usdDay = dayOf(aaplFlows, m, "2026-11-20")!!
-        val brlDay = DayChange(brl("-10.00"), brl("1000.00"), pct("-0.01"), d("2026-11-20"))
-        val converter = Converter(ExchangeRates(listOf(rate("2026-11-20", "5.0000"))))
-        val total = PortfolioCalculator.dayTotal(listOf(usdDay, brlDay), Currency.BRL, converter, d("2026-11-20"))!!
-        assertEquals(brl("79.90"), total.amount.money) // 17,98 × 5 − 10
-        assertFalse(total.amount.incomplete)
-        assertEquals(pct("0.0152190476"), total.ratio) // 79,90 ÷ (850 × 5 + 1.000)
-        assertEquals(d("2026-11-20"), total.date)
-
-        // Crypto on Sunday, stocks from Friday: no single date.
-        val mixed = PortfolioCalculator.dayTotal(listOf(usdDay, brlDay.copy(date = d("2026-11-22"))), Currency.BRL, converter, d("2026-11-22"))!!
-        assertNull(mixed.date)
-        assertNull(PortfolioCalculator.dayTotal(emptyList(), Currency.BRL, converter, d("2026-11-22")))
-        // A missing rate: the sum is partial and has no percentage.
-        val partial = PortfolioCalculator.dayTotal(listOf(usdDay, brlDay), Currency.BRL, Converter(ExchangeRates.EMPTY), d("2026-11-20"))!!
-        assertTrue(partial.amount.incomplete)
-        assertNull(partial.ratio)
     }
 }

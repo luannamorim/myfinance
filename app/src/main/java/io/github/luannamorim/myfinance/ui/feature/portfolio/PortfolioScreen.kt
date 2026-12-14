@@ -6,6 +6,20 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,7 +64,6 @@ import io.github.luannamorim.myfinance.data.prefs.RateError
 import io.github.luannamorim.myfinance.domain.fx.Total
 import io.github.luannamorim.myfinance.domain.model.AssetGroup
 import io.github.luannamorim.myfinance.domain.portfolio.DayChange
-import io.github.luannamorim.myfinance.domain.portfolio.DayTotal
 import io.github.luannamorim.myfinance.ui.common.AssetIcon
 import io.github.luannamorim.myfinance.ui.common.LocalFormats
 import io.github.luannamorim.myfinance.ui.common.displayName
@@ -74,7 +87,6 @@ import io.github.luannamorim.myfinance.ui.feature.settings.messageRes
 import io.github.luannamorim.myfinance.ui.theme.FinanceTheme
 import io.github.luannamorim.myfinance.ui.theme.Spacing
 import java.math.BigDecimal
-import java.time.LocalDate
 
 data class PortfolioActions(
     val onGroup: (AssetGroup?) -> Unit = {},
@@ -225,7 +237,6 @@ fun PortfolioContent(state: PortfolioUiState, actions: PortfolioActions, modifie
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                state.day?.let { DayTotalRow(it, state.today) }
                 if (!t.realizedClosed.money.isZero) TotalRow(stringResource(R.string.portfolio_realized), t.realizedClosed, AmountTone.AUTO)
                 t.lastValuationDate?.let {
                     Text(stringResource(R.string.portfolio_last_valuation, formats.dates.date(it)), style = FinanceTheme.type.caption, color = c.textTertiary, modifier = Modifier.padding(top = Spacing.s))
@@ -239,11 +250,11 @@ fun PortfolioContent(state: PortfolioUiState, actions: PortfolioActions, modifie
         }
         state.assets.groupBy { it.category }.forEach { (category, rows) ->
             SectionHeader(category?.displayName().orEmpty(), Modifier.padding(top = Spacing.s))
-            rows.forEach { AssetCard(it, state.today, actions.onOpen) }
+            rows.forEach { AssetCard(it, actions.onOpen) }
         }
         if (state.closed.isNotEmpty() && state.selectedCategory == null) {
             SectionHeader(stringResource(R.string.portfolio_closed), Modifier.padding(top = Spacing.s))
-            state.closed.forEach { AssetCard(it, state.today, actions.onOpen) }
+            state.closed.forEach { AssetCard(it, actions.onOpen) }
         }
         if (state.zeroCount > 0) {
             TextAction(
@@ -267,7 +278,7 @@ private fun TotalRow(label: String, total: Total, tone: AmountTone = AmountTone.
 }
 
 @Composable
-private fun AssetCard(row: AssetRow, today: LocalDate?, onOpen: (Long) -> Unit) {
+private fun AssetCard(row: AssetRow, onOpen: (Long) -> Unit) {
     val c = FinanceTheme.colors
     val formats = LocalFormats.current
     val s = row.snapshot
@@ -278,14 +289,12 @@ private fun AssetCard(row: AssetRow, today: LocalDate?, onOpen: (Long) -> Unit) 
             AdaptiveRow(
                 main = {
                     Column {
-                        Text(s.asset.name, style = FinanceTheme.type.bodyStrong, color = if (s.closed) c.textTertiary else c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        AssetName(s.asset.name, row.day, closed = s.closed)
                         // In another currency: the gain in the display currency, exchange included, so the lines add up to the total.
                         val converted = row.converted
                         val gain = converted?.gain?.money ?: s.gain
                         val simpleReturn = if (converted != null) converted.simpleReturn else s.simpleReturn
                         FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-                            // With the day's line below, "Total" tells the two apart.
-                            if (row.day != null) Text(stringResource(R.string.portfolio_total_prefix) + " ", style = FinanceTheme.type.caption, color = c.textTertiary, maxLines = 1)
                             AmountDisplay(
                                 gain,
                                 style = FinanceTheme.type.caption.copy(fontFeatureSettings = "tnum"),
@@ -295,7 +304,6 @@ private fun AssetCard(row: AssetRow, today: LocalDate?, onOpen: (Long) -> Unit) 
                             )
                             simpleReturn?.let { Text(" · " + formats.money.formatPercent(it, signed = true), style = FinanceTheme.type.caption, color = c.textSecondary, maxLines = 1) }
                         }
-                        row.day?.let { DayLine(it, today) }
                     }
                 },
                 trailing = {
@@ -310,46 +318,57 @@ private fun AssetCard(row: AssetRow, today: LocalDate?, onOpen: (Long) -> Unit) 
     }
 }
 
-/** "Today +US$ 17,98 · +2,11%": the asset's last-day move in its own currency, the date in place of "Today" for an earlier day. */
+/**
+ * The asset's name followed by its last trading day's move in a soft pill (+2,11%, green or red), which flows with the
+ * name's last word when the name wraps. A manual asset shows only its name.
+ */
 @Composable
-private fun DayLine(day: DayChange, today: LocalDate?) {
+private fun AssetName(name: String, day: DayChange?, closed: Boolean) {
     val c = FinanceTheme.colors
-    val formats = LocalFormats.current
-    val tone = if (day.amount.isNegative) c.negative else c.positive
-    FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
-        Text(dayLabel(day.date, today) + " ", style = FinanceTheme.type.caption, color = c.textTertiary, maxLines = 1)
-        AmountDisplay(day.amount, style = FinanceTheme.type.caption.copy(fontFeatureSettings = "tnum"), signed = true, tone = AmountTone.AUTO)
-        Text(" · " + formats.money.formatPercent(day.ratio, signed = true), style = FinanceTheme.type.caption, color = tone, maxLines = 1)
+    val style = FinanceTheme.type.bodyStrong
+    val color = if (closed) c.textTertiary else c.textPrimary
+    if (day == null) {
+        Text(name, style = style, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        return
     }
-}
-
-@Composable
-private fun dayLabel(date: LocalDate, today: LocalDate?): String =
-    if (date == today) stringResource(R.string.portfolio_day_today) else LocalFormats.current.dates.dayMonth(date)
-
-/** The day's move of every tracked asset in the totals card; "Change on 11/12" for an earlier day, "Day change" when they differ. */
-@Composable
-private fun DayTotalRow(day: DayTotal, today: LocalDate?) {
-    val c = FinanceTheme.colors
-    val formats = LocalFormats.current
-    val label = when (val date = day.date) {
-        null -> stringResource(R.string.portfolio_day_change)
-        today -> stringResource(R.string.portfolio_day_change_today)
-        else -> stringResource(R.string.portfolio_day_change_on, formats.dates.dayMonth(date))
+    val percent = LocalFormats.current.money.formatPercent(day.ratio, signed = true)
+    val up = !day.amount.isNegative
+    val tone = if (up) c.positive else c.negative
+    val fill = if (up) c.accentMuted else c.negative.copy(alpha = if (c.isDark) 0.16f else 0.12f)
+    val pillStyle = FinanceTheme.type.caption.copy(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+    // The pill is inline content, so it needs its size up front: the text's, plus the padding.
+    val measured = rememberTextMeasurer().measure(percent, pillStyle, maxLines = 1)
+    val density = LocalDensity.current
+    val placeholder = with(density) {
+        Placeholder(
+            width = (measured.size.width + (PILL_PADDING_H * 2).roundToPx()).toSp(),
+            height = (measured.size.height + (PILL_PADDING_V * 2).roundToPx()).toSp(),
+            placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter,
+        )
     }
-    AdaptiveRow(
-        main = { Text(label, style = FinanceTheme.type.body, color = c.textSecondary) },
-        trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AmountDisplay(day.amount.money, tone = AmountTone.AUTO, signed = true, approximate = day.amount.incomplete)
-                day.ratio?.let {
-                    Text(" · " + formats.money.formatPercent(it, signed = true), style = FinanceTheme.type.numeric, color = if (day.amount.money.isNegative) c.negative else c.positive, maxLines = 1)
-                }
-            }
+    val pill = InlineTextContent(placeholder) {
+        Box(
+            Modifier.fillMaxSize().clip(CircleShape).background(fill).clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) { Text(percent, style = pillStyle, color = tone, maxLines = 1, softWrap = false) }
+    }
+    Text(
+        buildAnnotatedString {
+            append(name)
+            append(" ")
+            appendInlineContent(PILL_ID, percent)
         },
-        modifier = Modifier.fillMaxWidth(),
+        style = style,
+        color = color,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        inlineContent = mapOf(PILL_ID to pill),
     )
 }
+
+private const val PILL_ID = "day"
+private val PILL_PADDING_H = 7.dp
+private val PILL_PADDING_V = 1.dp
 
 /** Key of the cash slice in the donut (categories have positive ids). */
 private const val CASH_SLICE = -1L
