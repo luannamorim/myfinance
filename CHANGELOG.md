@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Portfolio: each stock, ETF or crypto shows how much it moved on its last trading day, in value and percent, on a line under the gain (*Today +US$ 17,98 · +2,11%*); the gain line above it now starts with *Total*. On a weekend or holiday the line carries the last close's date instead of *Today*. The totals card adds *Change today*, the sum of those moves in the display currency. Assets without a ticker stay as they were.
+
 ## [1.10.1] - 2026-12-03
 
 ### Changed

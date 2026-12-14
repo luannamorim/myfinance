@@ -128,6 +128,62 @@ class PortfolioTest {
         compose.onNodeWithText("+R$ 614,30").assertDoesNotExist()
     }
 
+    // Apple, 2,5 shares bought for US$ 750: closes 340,00 (11/11) and 347,19 (12/11).
+    private val apple = Asset(ids++, "Apple", 2, Currency.USD, null, null, d("2026-02-02"), null, null, null, "AAPL")
+    private val withApple = data.copy(
+        assets = data.assets + apple,
+        flows = data.flows + (apple.id to listOf(AssetFlow(ids++, apple.id, FlowKind.INITIAL, d("2026-02-02"), usd("750.00"), java.math.BigDecimal("2.5"), null))),
+        market = io.github.luannamorim.myfinance.domain.market.MarketData(
+            mapOf(
+                "AAPL" to io.github.luannamorim.myfinance.domain.market.SymbolHistory(
+                    listOf(
+                        io.github.luannamorim.myfinance.domain.market.PricePoint(d("2026-11-11"), java.math.BigDecimal("340.00")),
+                        io.github.luannamorim.myfinance.domain.market.PricePoint(d("2026-11-12"), java.math.BigDecimal("347.19")),
+                    ),
+                    emptyList(),
+                ),
+            ),
+        ),
+    )
+
+    @Test
+    fun trackedRow_showsTheDayMove_andTheTotalsCardSumsIt() {
+        val state = portfolioState(withApple, rates, Currency.BRL, null, null, today)
+        // 2,5 × (347,19 − 340,00) = US$ 17,98 (+2,11%), R$ 100,95 at 5,6143.
+        assertEquals(usd("17.98"), state.assets.single { it.snapshot.asset.id == apple.id }.day!!.amount)
+        assertNull(state.assets.single { it.snapshot.asset.id == tesouro.id }.day)
+        assertEquals(brl("100.95"), state.day!!.amount.money)
+        compose.setContent { FinanceTheme { PortfolioContent(state, PortfolioActions()) } }
+        compose.onNodeWithText("Change today").assertExists()
+        compose.onNodeWithText("+R$ 100,95").assertExists()
+        compose.onNodeWithText("Total ").performScrollTo().assertExists()
+        compose.onNodeWithText("Today ").assertExists()
+        compose.onNodeWithText("+US$ 17,98").assertExists()
+        compose.onNodeWithText(" · +2,11%").assertExists()
+    }
+
+    @Test
+    fun dayMove_ofAnEarlierDay_showsItsDate() {
+        // Sunday: the last close is Thursday's.
+        val state = portfolioState(withApple, rates, Currency.BRL, null, null, d("2026-11-15"))
+        compose.setContent { FinanceTheme { PortfolioContent(state, PortfolioActions()) } }
+        compose.onNodeWithText("Change on 12/11").assertExists()
+        compose.onNodeWithText("12/11 ").performScrollTo().assertExists()
+        compose.onNodeWithText("Today ").assertDoesNotExist()
+    }
+
+    @Test
+    fun noTrackedAsset_noDayLines() {
+        compose.setContent { FinanceTheme { PortfolioContent(portfolioState(data, rates, Currency.BRL, null, null, today), PortfolioActions()) } }
+        compose.onNodeWithText("Change today").assertDoesNotExist()
+        compose.onNodeWithText("Total ").assertDoesNotExist()
+    }
+
+    @Test
+    fun screenshot_dayMove() {
+        compose.snapBothThemes("portfolio_day") { PortfolioContent(portfolioState(withApple, rates, Currency.BRL, null, null, today), PortfolioActions()) }
+    }
+
     @Test
     fun refreshOutcome_firstFailureThenAnyUpdate() {
         val ratesDown = RefreshResult.Failed(RateError.NETWORK)

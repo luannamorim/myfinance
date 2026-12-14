@@ -453,6 +453,11 @@
     <string name="portfolio_invested">Investido</string>
     <string name="portfolio_gain">Ganho/perda</string>
     <string name="portfolio_return">Retorno simples</string>
+    <string name="portfolio_total_prefix">Total</string>
+    <string name="portfolio_day_today">Hoje</string>
+    <string name="portfolio_day_change_today">Variação hoje</string>
+    <string name="portfolio_day_change_on">Variação em %1$s</string>
+    <string name="portfolio_day_change">Variação do dia</string>
     <string name="portfolio_last_valuation">Última avaliação %1$s</string>
     <string name="portfolio_realized">Realizado em posições encerradas</string>
     <string name="portfolio_closed">Posições encerradas</string>

@@ -449,6 +449,11 @@
     <string name="portfolio_invested">Invested</string>
     <string name="portfolio_gain">Gain/loss</string>
     <string name="portfolio_return">Simple return</string>
+    <string name="portfolio_total_prefix">Total</string>
+    <string name="portfolio_day_today">Today</string>
+    <string name="portfolio_day_change_today">Change today</string>
+    <string name="portfolio_day_change_on">Change on %1$s</string>
+    <string name="portfolio_day_change">Day change</string>
     <string name="portfolio_last_valuation">Last valuation %1$s</string>
     <string name="portfolio_realized">Realized from closed positions</string>
     <string name="portfolio_closed">Closed positions</string>
