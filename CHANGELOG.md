@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.11.1] - 2026-12-14
 
 ### Changed
 - Portfolio: the day's move is now just its percentage, in a small green or red pill right after the asset's name (*Apple* `+2,11%`), following the name when it wraps. The asset card is otherwise back to how it was in 1.10.1: one gain line, without *Total* or the *Today* line, and the totals card no longer has *Change today*.
