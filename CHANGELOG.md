@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.12.0] - 2026-12-15
 
 ### Added
 - Owners (*Titulares* in Portuguese): each income or expense can belong to you (*Personal*, the default) or to one of your companies or projects. Create them in *Settings → Owners* or with *+ New* in the transaction editor, where *Owner* sits under the category. A recurring transaction passes its owner to every month; changing it later moves only the pending months. Transfers have none. Cash, balances and net worth stay one: the owner only narrows and splits the figures.

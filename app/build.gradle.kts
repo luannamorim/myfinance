@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.luannamorim.myfinance"
         minSdk = 26
         targetSdk = 37
-        versionCode = 20
-        versionName = "1.11.1"
+        versionCode = 21
+        versionName = "1.12.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
