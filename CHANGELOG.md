@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.12.1] - 2026-12-15
 
 ### Changed
 - Cash Flow lists the whole month: under what is still open (to receive, overdue, to pay, transfers), *Done this month* lists everything paid, received or transferred in the month, newest first, so a confirmed bill moves down instead of leaving the screen. Filtered to an owner, it lists only that owner's; under *All*, company and project lines carry their owner.
