@@ -9,6 +9,7 @@ import io.github.luannamorim.myfinance.data.prefs.SettingsRepository
 import io.github.luannamorim.myfinance.data.repository.CashRepository
 import io.github.luannamorim.myfinance.data.repository.CategoryRepository
 import io.github.luannamorim.myfinance.data.repository.ExchangeRateRepository
+import io.github.luannamorim.myfinance.data.repository.OwnerRepository
 import io.github.luannamorim.myfinance.data.repository.PortfolioRepository
 import io.github.luannamorim.myfinance.domain.cash.CashCalculator
 import io.github.luannamorim.myfinance.domain.cash.CashLedger
@@ -21,6 +22,7 @@ import io.github.luannamorim.myfinance.domain.model.Currency
 import io.github.luannamorim.myfinance.domain.model.nextCurrency
 import io.github.luannamorim.myfinance.domain.model.Money
 import io.github.luannamorim.myfinance.domain.model.OccurrenceState
+import io.github.luannamorim.myfinance.domain.model.Owner
 import io.github.luannamorim.myfinance.domain.networth.NetWorth
 import io.github.luannamorim.myfinance.domain.networth.NetWorthCalculator
 import io.github.luannamorim.myfinance.domain.portfolio.PortfolioData
@@ -77,9 +79,12 @@ fun overviewState(
     display: Currency,
     today: LocalDate,
     enabled: Set<Currency> = Currency.entries.toSet(),
+    owners: List<Owner> = emptyList(),
 ): OverviewUiState {
     val converter = Converter(rates)
     val byId = categories.associateBy { it.id }
+    // Company and project rows name their owner, as everywhere else; personal ones go untagged.
+    val ownerById = owners.associateBy { it.id }
     val pending = cash.occurrences.filter { it.state == OccurrenceState.PENDING }
     // Only what is due this month (overdue included): later months belong to the Cash Flow tab.
     val monthEnd = YearMonth.from(today).atEndOfMonth()
@@ -96,10 +101,10 @@ fun overviewState(
         available = CashCalculator.consolidate(CashCalculator.available(cash, today), display, converter),
         projected = CashCalculator.consolidate(CashCalculator.projected(cash, today, YearMonth.from(today).atEndOfMonth()), display, converter),
         month = CashCalculator.monthSummary(cash, YearMonth.from(today), today, display, converter),
-        upcoming = upcoming.map { OccurrenceRow.of(it, byId, today, display, converter) },
+        upcoming = upcoming.map { OccurrenceRow.of(it, byId, today, display, converter, ownerById) },
         targets = portfolio.assets.mapNotNull { portfolio.transferTarget(it.id) }.associateBy { it.assetId },
         rates = rates,
-        recent = recent.map { OccurrenceRow.of(it, byId, today, display, converter) },
+        recent = recent.map { OccurrenceRow.of(it, byId, today, display, converter, ownerById) },
         hasOpening = cash.adjustments.isNotEmpty(),
         hasTransactions = cash.occurrences.isNotEmpty(),
         hasAssets = portfolio.assets.isNotEmpty(),
@@ -115,13 +120,17 @@ class OverviewViewModel @Inject constructor(
     categories: CategoryRepository,
     rates: ExchangeRateRepository,
     private val settings: SettingsRepository,
+    owners: OwnerRepository,
     private val time: TimeSource,
 ) : ViewModel() {
 
     private val local = MutableStateFlow(Local())
 
-    private val base = combine(cash.ledger, portfolio.data, categories.observeAll(), rates.rates, settings.settings) { c, p, cats, r, s ->
-        overviewState(c, p, cats, r, s.displayCurrency, time.today(), s.enabledCurrencies)
+    /** Categories and owners, the names rows show (combine takes at most five flows). */
+    private val names = combine(categories.observeAll(), owners.observeAll()) { c, o -> c to o }
+
+    private val base = combine(cash.ledger, portfolio.data, names, rates.rates, settings.settings) { c, p, (cats, own), r, s ->
+        overviewState(c, p, cats, r, s.displayCurrency, time.today(), s.enabledCurrencies, own)
     }
 
     val state: StateFlow<OverviewUiState> = combine(base, local) { s, l ->

@@ -1,6 +1,7 @@
 package io.github.luannamorim.myfinance.ui.feature.overview
 
 import android.content.Context
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -21,6 +22,7 @@ import io.github.luannamorim.myfinance.data.repository.BackupTrigger
 import io.github.luannamorim.myfinance.data.repository.CashRepository
 import io.github.luannamorim.myfinance.data.repository.CategoryRepository
 import io.github.luannamorim.myfinance.data.repository.ExchangeRateRepository
+import io.github.luannamorim.myfinance.data.repository.OwnerRepository
 import io.github.luannamorim.myfinance.data.repository.PortfolioRepository
 import io.github.luannamorim.myfinance.data.repository.TransactionDraft
 import io.github.luannamorim.myfinance.domain.cash.CashLedger
@@ -34,6 +36,7 @@ import io.github.luannamorim.myfinance.domain.model.Currency
 import io.github.luannamorim.myfinance.domain.model.EntryKind
 import io.github.luannamorim.myfinance.domain.model.FlowKind
 import io.github.luannamorim.myfinance.domain.model.OccurrenceState
+import io.github.luannamorim.myfinance.domain.model.Owner
 import io.github.luannamorim.myfinance.domain.model.Valuation
 import io.github.luannamorim.myfinance.domain.portfolio.PortfolioData
 import io.github.luannamorim.myfinance.testutil.MainDispatcherRule
@@ -113,6 +116,19 @@ class OverviewTest {
     @Test
     fun screenshots() {
         compose.snapBothThemes("overview") { OverviewContent(overviewState(cash, portfolio, categories, rates, Currency.BRL, today), OverviewActions()) }
+    }
+
+    @Test
+    fun companyRows_carryTheirOwnerTag_personalOnesNone() {
+        val company = Owner(1, "My Company", archived = false, position = 0)
+        val owned = cash.copy(
+            occurrences = cash.occurrences.map { if (it.name == "Groceries" || it.name == "Electricity") it.copy(ownerId = company.id) else it },
+        )
+        val s = overviewState(owned, portfolio, categories, rates, Currency.BRL, today, owners = listOf(company))
+        assertEquals(listOf("Electricity" to "My Company", "Website" to null), s.upcoming.map { it.name to it.owner })
+        assertEquals(listOf("Groceries" to "My Company", "Rent" to null, "Salary" to null), s.recent.map { it.name to it.owner })
+        compose.setContent { FinanceTheme { OverviewContent(s, OverviewActions()) } }
+        compose.onAllNodesWithText("My Company").assertCountEquals(2)
     }
 
     @Test
@@ -233,6 +249,7 @@ class OverviewTest {
                 CategoryRepository(db, time, BackupTrigger { }),
                 rateRepo,
                 settings,
+                OwnerRepository(db, time, BackupTrigger { }),
                 time,
             )
             compose.setContent { FinanceTheme { OverviewScreen(OverviewActions(), viewModel = vm) } }

@@ -54,6 +54,8 @@ data class CashFlowUiState(
     val upcomingIncome: List<OccurrenceRow> = emptyList(),
     /** Pending transfers between cash and assets due in the month (from today on). */
     val pendingTransfers: List<OccurrenceRow> = emptyList(),
+    /** What happened in the month (confirmed, by when it was paid or received), newest first. */
+    val done: List<OccurrenceRow> = emptyList(),
     val nextMonth: MonthSummary? = null,
     val nextMonthProjected: Total? = null,
     val empty: Boolean = true,
@@ -129,6 +131,10 @@ fun cashFlowState(
         pendingBills = rows(pendingInMonth.filter { it.kind == EntryKind.EXPENSE }),
         upcomingIncome = rows(pendingInMonth.filter { it.kind == EntryKind.INCOME }),
         pendingTransfers = rows(pendingInMonth.filter { it.kind.isTransfer }),
+        done = scoped.occurrences
+            .filter { it.state == OccurrenceState.CONFIRMED && CashCalculator.monthOf(it) == month }
+            .sortedWith(compareByDescending<io.github.luannamorim.myfinance.domain.model.Occurrence> { it.actualDate }.thenByDescending { it.id })
+            .map { OccurrenceRow.of(it, byId, today, display, converter, tags) },
         nextMonth = CashCalculator.monthSummary(scoped, next, today, display, converter),
         nextMonthProjected = CashCalculator.consolidate(CashCalculator.projected(ledger, today, next.atEndOfMonth()), display, converter),
         empty = ledger.occurrences.isEmpty() && ledger.adjustments.isEmpty(),

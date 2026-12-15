@@ -266,6 +266,7 @@
     <string name="cashflow_overdue">Overdue</string>
     <string name="cashflow_pending_bills">Bills to pay</string>
     <string name="cashflow_upcoming_income">Income to receive</string>
+    <string name="cashflow_done">Done this month</string>
     <string name="cashflow_nothing_pending">Nothing pending this month.</string>
     <string name="cashflow_next_month">Next month</string>
     <string name="cashflow_charts">Charts</string>

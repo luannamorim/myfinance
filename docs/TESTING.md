@@ -62,6 +62,8 @@ Development is done without a device. The items below validate what only the dev
 - [ ] *New transaction* shows *Owner* under the category (not for transfers): pick "My company" and the hint about the same cash shows; *+ New* creates another owner and selects it.
 - [ ] A monthly expense for "My company": every month carries the owner; editing it back to Personal moves the pending months only, paid ones keep "My company".
 - [ ] Cash Flow shows *All · Personal · My company*: under All, *By owner* splits the month (tap a line to filter) and company lines show the owner under the amount; filtered, the balances give way to a note and the figures are only that owner's.
+- [ ] Cash Flow → *Done this month* lists the month's paid and received entries, newest first; confirming a bill moves it there from *Bills to pay*; filtered, only that owner's are listed.
+- [ ] Overview → *Upcoming* and *Recent* show the owner under a company's amount, none under a personal one.
 - [ ] History and *Recurring* filter the same way; searching the owner's name finds its entries.
 - [ ] Deleting an owner with entries is refused with a message; archiving hides it from the editor but keeps it in past months.
 - [ ] A backup with owners restores them; the CSV's `transactions.csv` has the `owner` column.

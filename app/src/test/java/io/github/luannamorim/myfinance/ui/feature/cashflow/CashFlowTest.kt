@@ -4,6 +4,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +19,7 @@ import io.github.luannamorim.myfinance.domain.model.EntryKind.EXPENSE
 import io.github.luannamorim.myfinance.domain.model.EntryKind.INCOME
 import io.github.luannamorim.myfinance.domain.model.EntryKind.TRANSFER_IN
 import io.github.luannamorim.myfinance.domain.model.EntryKind.TRANSFER_OUT
+import io.github.luannamorim.myfinance.domain.model.OccurrenceState
 import io.github.luannamorim.myfinance.domain.model.Owner
 import io.github.luannamorim.myfinance.testutil.PHONE_TALL
 import io.github.luannamorim.myfinance.testutil.brl
@@ -145,10 +148,11 @@ class CashFlowTest {
         compose.snapBothThemes("cashflow_transfers") {
             CashFlowContent(cashFlowState(withTransfer, categories, ExchangeRates.EMPTY, Currency.BRL, YearMonth.of(2026, 11), today), CashFlowActions())
         }
-        // The amount sits on the title line; where it went is underneath.
+        // The amount sits on the title line; where it went is underneath. The transfer itself is also listed as done.
         compose.onNodeWithText("Transfers").assertExists()
-        compose.onNodeWithText("\u2212R$\u00A02.000,00").assertExists()
+        compose.onAllNodesWithText("\u2212R$\u00A02.000,00").assertCountEquals(2)
         compose.onNodeWithText("to investment").assertExists()
+        compose.onNodeWithText("Tesouro").assertExists()
     }
 
     @Test
@@ -205,6 +209,33 @@ class CashFlowTest {
 
         // An owner that no longer exists falls back to everything.
         assertEquals(null, cashFlowState(owned, categories, ExchangeRates.EMPTY, Currency.BRL, YearMonth.of(2026, 11), today, emptyList(), OwnerFilter.Of(1)).ownerFilter)
+    }
+
+    @Test
+    fun done_listsWhatHappenedInTheMonth_newestFirst_andFollowsTheFilter() {
+        val more = owned.copy(
+            occurrences = owned.occurrences + listOf(
+                // Due in October, paid in November: it happened in November.
+                confirmed(EXPENSE, brl("80.00"), "2026-10-28", on = "2026-11-02", category = 50, name = "Late bill"),
+                pending(EXPENSE, brl("99.00"), "2026-11-09", category = 50, name = "Dropped").copy(state = OccurrenceState.CANCELLED),
+                confirmed(EXPENSE, brl("70.00"), "2026-12-01", category = 50, name = "December"),
+            ),
+        )
+        val s = cashFlowState(more, categories, ExchangeRates.EMPTY, Currency.BRL, YearMonth.of(2026, 11), today, listOf(company))
+        assertEquals(
+            listOf("Groceries" to null, "Accountant" to "My Company", "Rent" to null, "Client" to "My Company", "Salary" to null, "Late bill" to null),
+            s.done.map { it.name to it.owner },
+        )
+        val c = cashFlowState(more, categories, ExchangeRates.EMPTY, Currency.BRL, YearMonth.of(2026, 11), today, listOf(company), OwnerFilter.Of(1))
+        assertEquals(listOf("Accountant" to null, "Client" to null), c.done.map { it.name to it.owner })
+    }
+
+    @Test
+    fun done_onScreen_underWhatIsStillOpen() {
+        compose.setContent { FinanceTheme { CashFlowContent(ownedState(), CashFlowActions()) } }
+        compose.onNodeWithText("DONE THIS MONTH").assertExists()
+        compose.onNodeWithText("Accountant").assertExists()
+        compose.onNodeWithText("Salary").assertExists()
     }
 
     @Test

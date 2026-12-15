@@ -74,7 +74,7 @@ MyFinance is a single-user app where the user enters everything by hand, sees ca
 11. Each occurrence MUST be confirmable on its own ("Confirm payment" / "Confirm receipt") with actual amount, actual currency, actual date (not in the future) and optional note. The expected amount MUST be kept separately and future occurrences MUST NOT change.
 12. MUST derive statuses: Upcoming, Pending (due within 7 days), Overdue, Paid, Received, Cancelled; and allow cancelling, restoring and un-confirming an occurrence (with confirmation).
 13. MUST let the user set an opening balance per currency (amount and date) and record balance adjustments that are neither income nor expense.
-14. The Cash Flow tab MUST show, per month: expected and received income, expected and paid expenses, current balance, projected end-of-month balance, overdue and pending bills, upcoming income and next month's forecast.
+14. The Cash Flow tab MUST show, per month: expected and received income, expected and paid expenses, current balance, projected end-of-month balance, overdue and pending bills, upcoming income, what was paid or received in the month (newest first) and next month's forecast.
 15. MUST show charts: income vs. expenses per month, balance evolution, expenses by category, income by category.
 
 ### History
@@ -122,7 +122,7 @@ MyFinance is a single-user app where the user enters everything by hand, sees ca
 
 ### Owners (1.12.0)
 
-38. MUST let the user mark each income or expense, one-time or recurring, as personal (the default) or as belonging to one of their companies or projects (an **owner**, *titular* in Portuguese), managed in *Settings → Owners* (create, rename, archive; delete only when unused). A recurring transaction's owner applies to the occurrences it generates, and changing it follows FR 10. Transfers have no owner. Cash, balances, projections and net worth stay one: the owner only narrows and splits the figures. Cash Flow, History and the recurring list MUST offer a filter (All, Personal, each owner) and show the owner of a company or project entry on its line; Cash Flow MUST show the month per owner (received − paid so far) in the whole view and hide the balances while narrowed. Backups and the CSV export include owners.
+38. MUST let the user mark each income or expense, one-time or recurring, as personal (the default) or as belonging to one of their companies or projects (an **owner**, *titular* in Portuguese), managed in *Settings → Owners* (create, rename, archive; delete only when unused). A recurring transaction's owner applies to the occurrences it generates, and changing it follows FR 10. Transfers have no owner. Cash, balances, projections and net worth stay one: the owner only narrows and splits the figures. Cash Flow, History and the recurring list MUST offer a filter (All, Personal, each owner); they and the Overview's lists MUST show the owner of a company or project entry on its line; Cash Flow MUST show the month per owner (received − paid so far) in the whole view and hide the balances while narrowed. Backups and the CSV export include owners.
 
 ## Non-functional requirements
 

@@ -136,6 +136,8 @@ fun CashFlowContent(state: CashFlowUiState, actions: CashFlowActions, modifier: 
         if (state.overdue.isEmpty() && state.pendingBills.isEmpty() && state.upcomingIncome.isEmpty() && state.pendingTransfers.isEmpty()) {
             Text(stringResource(R.string.cashflow_nothing_pending), style = FinanceTheme.type.body, color = c.textSecondary)
         }
+        // Then what already happened, so the month reads whole (narrowed with the rest).
+        Section(stringResource(R.string.cashflow_done), state.done, actions.onOpen)
         state.nextMonth?.let { next ->
             SectionHeader(stringResource(R.string.cashflow_next_month), Modifier.padding(top = Spacing.s))
             FinanceCard(Modifier.fillMaxWidth()) {
