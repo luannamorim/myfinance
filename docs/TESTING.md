@@ -108,7 +108,7 @@ Development is done without a device. The items below validate what only the dev
 ### 6. Overview
 - [ ] Net worth = cash + investments + personal assets, with the composition shown; tapping the flag in the header (right of "+") switches Brazil ⇄ USA, converts everything and shows the rate date.
 - [ ] *Settings → Currency → Currencies in use*: turn US$ off: the flag stays on Brazil and a tap does nothing; the last switch on can't be turned off. Turn US$ back on.
-- [ ] Upcoming commitments (overdue and this month only) can be confirmed from the Overview.
+- [ ] Upcoming commitments (overdue and this month only) can be confirmed from the Overview with the grey ✓ beside the amount; those cards are about as tall as the Recent ones, with the amount centred.
 
 ### 7. Backup
 - [ ] *Settings → Backup*: set the recovery password and store it in a password manager.

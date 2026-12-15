@@ -46,6 +46,7 @@ import io.github.luannamorim.myfinance.ui.common.ActionErrorDialog
 import io.github.luannamorim.myfinance.ui.common.ConfirmSheet
 import io.github.luannamorim.myfinance.ui.common.IconLabel
 import io.github.luannamorim.myfinance.ui.common.LocalFormats
+import io.github.luannamorim.myfinance.ui.common.ConfirmButton
 import io.github.luannamorim.myfinance.ui.common.OccurrenceRowItem
 import io.github.luannamorim.myfinance.ui.common.SummaryIcons
 import io.github.luannamorim.myfinance.ui.common.TotalTiles
@@ -137,8 +138,8 @@ fun OverviewContent(state: OverviewUiState, actions: OverviewActions, modifier: 
         if (state.upcoming.isNotEmpty()) {
             SectionHeader(stringResource(R.string.overview_upcoming), Modifier.padding(top = Spacing.s), action = { TextAction(stringResource(R.string.overview_see_all), onClick = actions.onSeeCashFlow) })
             state.upcoming.forEach { row ->
-                OccurrenceRowItem(row, onClick = { actions.onOpen(row.id) }, trailing = {
-                    TextAction(stringResource(R.string.overview_confirm), onClick = { actions.onStartConfirm(row.id) })
+                OccurrenceRowItem(row, onClick = { actions.onOpen(row.id) }, action = {
+                    ConfirmButton(stringResource(R.string.overview_confirm), onClick = { actions.onStartConfirm(row.id) })
                 })
             }
         }

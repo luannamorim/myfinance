@@ -2,6 +2,14 @@ package io.github.luannamorim.myfinance.ui.feature.overview
 
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
+import kotlin.math.absoluteValue
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.assertTouchHeightIsEqualTo
+import androidx.compose.ui.test.assertTouchWidthIsEqualTo
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -116,6 +124,19 @@ class OverviewTest {
     @Test
     fun screenshots() {
         compose.snapBothThemes("overview") { OverviewContent(overviewState(cash, portfolio, categories, rates, Currency.BRL, today), OverviewActions()) }
+    }
+
+    @Test
+    fun upcomingRow_confirmSitsBesideTheAmount_onItsLine() {
+        compose.setContent { FinanceTheme { OverviewContent(overviewState(cash, portfolio, categories, rates, Currency.BRL, today), OverviewActions()) } }
+        // Electricity is the first upcoming row.
+        val amount = compose.onNodeWithText("\u2212R$\u00A0250,00", useUnmergedTree = true).getBoundsInRoot()
+        val button = compose.onAllNodesWithContentDescription("Confirm").onFirst()
+        val confirm = button.getBoundsInRoot()
+        assertTrue(confirm.left >= amount.right)
+        val middle = { r: DpRect -> (r.top + r.bottom) / 2 }
+        assertTrue((middle(confirm) - middle(amount)).value.absoluteValue < 4f)
+        button.assertTouchHeightIsEqualTo(48.dp).assertTouchWidthIsEqualTo(48.dp)
     }
 
     @Test
@@ -254,10 +275,9 @@ class OverviewTest {
             )
             compose.setContent { FinanceTheme { OverviewScreen(OverviewActions(), viewModel = vm) } }
             compose.waitUntil(5_000) { vm.state.value.upcoming.isNotEmpty() }
-            compose.onAllNodesWithText("Confirm").onFirst().performClick()
+            compose.onAllNodesWithContentDescription("Confirm").onFirst().performClick()
             compose.onNodeWithText("Confirm payment").assertIsDisplayed()
-            // The sheet's button (the row also has a "Confirm" action).
-            compose.onAllNodesWithText("Confirm").onLast().performClick()
+            compose.onNodeWithText("Confirm").performClick()
             compose.waitUntil(5_000) { vm.state.value.upcoming.isEmpty() }
             assertEquals(OccurrenceState.CONFIRMED, runBlocking { cashRepo.occurrence(id)!!.state })
         } finally {

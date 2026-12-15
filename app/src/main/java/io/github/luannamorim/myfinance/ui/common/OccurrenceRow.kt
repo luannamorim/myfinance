@@ -1,5 +1,15 @@
 package io.github.luannamorim.myfinance.ui.common
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -79,10 +89,11 @@ data class OccurrenceRow(
 
 /**
  * Neutral amount with a sign (what it does to cash: − out, + in); the status chip carries the colour
- * (docs/BRAND.md, money colour rule). Transfers show the transfer icon instead of a category.
+ * (docs/BRAND.md, money colour rule). Transfers show the transfer icon instead of a category. [action], such as
+ * [ConfirmButton], sits at the end of the line, beside the amount, so the card keeps the height of the others.
  */
 @Composable
-fun OccurrenceRowItem(row: OccurrenceRow, onClick: () -> Unit, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
+fun OccurrenceRowItem(row: OccurrenceRow, onClick: () -> Unit, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     val c = FinanceTheme.colors
     val formats = LocalFormats.current
     FinanceCard(onClick = onClick, modifier = modifier.fillMaxWidth(), contentPadding = Spacing.m) {
@@ -104,11 +115,26 @@ fun OccurrenceRowItem(row: OccurrenceRow, onClick: () -> Unit, modifier: Modifie
                         AmountDisplay(if (row.kind.cashInflow) row.amount else -row.amount, signed = row.kind.cashInflow)
                         row.original?.let { Text(formats.money.format(it), style = FinanceTheme.type.caption.copy(fontFeatureSettings = "tnum"), color = c.textSecondary) }
                         row.owner?.let { OwnerTag(it) }
-                        trailing?.invoke()
                     }
                 },
                 modifier = Modifier.weight(1f),
             )
+            action?.invoke()
+        }
+    }
+}
+
+/**
+ * A round ✓ that confirms the line's payment or receipt, in neutral greys (green stays for money in and the
+ * status): a 48 dp target around a 32 dp ring, pulled into the card's end padding so the ring lines up with the
+ * other cards' amounts.
+ */
+@Composable
+fun ConfirmButton(label: String, onClick: () -> Unit) {
+    val c = FinanceTheme.colors
+    IconButton(onClick = onClick, modifier = Modifier.offset(x = Spacing.s)) {
+        Box(Modifier.size(32.dp).border(1.5.dp, c.outlineStrong, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Check, contentDescription = label, tint = c.textSecondary, modifier = Modifier.size(18.dp))
         }
     }
 }
