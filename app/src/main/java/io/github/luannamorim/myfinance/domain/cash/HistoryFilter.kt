@@ -11,11 +11,15 @@ import java.time.YearMonth
 /** What History narrows a month to: what is still open (overdue, pending, upcoming) or what is done. */
 enum class HistoryProgress { OPEN, DONE }
 
-/** History shows one [month], optionally narrowed by a search [query] and by [progress] (null: the whole month). */
+/**
+ * History shows one [month], optionally narrowed by a search [query], by [progress] (null: the whole month) and
+ * by [owner] (null: everyone).
+ */
 data class HistoryFilter(
     val month: YearMonth,
     val query: String = "",
     val progress: HistoryProgress? = null,
+    val owner: OwnerFilter? = null,
 )
 
 /** One history line: a transaction or a balance adjustment. */
@@ -38,8 +42,9 @@ object History {
     /**
      * The month's entries, newest first. [searchText] gives the searchable text of an occurrence (name, category,
      * description and note, already localized); the search ignores accents and case. Cancelled occurrences show only
-     * without [HistoryFilter.progress]; balance adjustments count as done and are left out of a search. Opening
-     * balances are the starting point (Settings → Opening balances), not history lines.
+     * without [HistoryFilter.progress]; balance adjustments count as done and are left out of a search and of an
+     * owner filter (they belong to cash, not to anyone). Opening balances are the starting point (Settings → Opening
+     * balances), not history lines.
      */
     fun filter(
         occurrences: List<Occurrence>,
@@ -50,10 +55,11 @@ object History {
         val transactions = occurrences.asSequence()
             .filter { YearMonth.from(dateOf(it)) == filter.month }
             .filter { it.state.matches(filter.progress) }
+            .filter { filter.owner?.matches(it.ownerId) ?: true }
             .filter { filter.query.isBlank() || SearchText.matches(searchText(it), filter.query) }
             .map { HistoryEntry.Transaction(it) }
             .toList()
-        val adjustmentEntries = if (filter.query.isNotBlank() || filter.progress == HistoryProgress.OPEN) {
+        val adjustmentEntries = if (filter.query.isNotBlank() || filter.progress == HistoryProgress.OPEN || filter.owner != null) {
             emptyList()
         } else {
             adjustments.filter { it.kind == AdjustmentKind.ADJUSTMENT && YearMonth.from(it.date) == filter.month }.map { HistoryEntry.Adjustment(it) }

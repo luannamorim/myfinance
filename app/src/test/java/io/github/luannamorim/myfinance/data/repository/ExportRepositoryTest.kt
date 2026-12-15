@@ -72,7 +72,7 @@ class ExportRepositoryTest {
 
         assertEquals(ExportRepository.FILES, files.keys.toList())
         val transactions = files.getValue("transactions.csv").split("\r\n")
-        assertEquals("id,type,name,category,asset,status,due_date,expected_amount,currency,actual_date,actual_amount,actual_currency,recurring,description,note", transactions[0])
+        assertEquals("id,type,name,category,asset,status,due_date,expected_amount,currency,actual_date,actual_amount,actual_currency,recurring,description,note,owner", transactions[0])
         val paidRent = transactions.first { it.contains("CONFIRMED") && it.contains("Rent, apt 2") }
         assertTrue(paidRent, paidRent.contains("\"Rent, apt 2\",Rent,,CONFIRMED,2026-11-05,2500.00,BRL,2026-11-10,2550.00,BRL,yes,,\"'=HYPERLINK(\"\"x\"\")\""))
         val cloudRow = transactions.first { it.contains("Cloud") }

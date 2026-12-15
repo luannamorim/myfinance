@@ -47,7 +47,13 @@ class SnapshotMapperTest {
         assertEquals("AAPL", exported.assets.single { it.name == "Apple" }.ticker)
         assertEquals("231.1234", exported.assetPrices.single().price)
         assertEquals("10", exported.assetSplits.single().numerator)
-        assertEquals(2, exported.requiredFormatVersion())
+        assertEquals(listOf("Minha Empresa", "Freela 2025"), exported.owners.map { it.name })
+        assertTrue(exported.owners.single { it.name == "Freela 2025" }.archived)
+        val company = exported.owners.single { it.name == "Minha Empresa" }.id
+        assertTrue(exported.templates.single { it.name == "Contador" }.ownerId == company)
+        assertTrue(exported.occurrences.filter { it.name == "Contador" }.all { it.ownerId == company })
+        assertNull(exported.occurrences.first { it.name == "Aluguel" }.ownerId)
+        assertEquals(3, exported.requiredFormatVersion())
 
         val other = inMemoryDb(seed = true) // different content that must be fully replaced
         SnapshotMapper.replaceAll(other, exported)

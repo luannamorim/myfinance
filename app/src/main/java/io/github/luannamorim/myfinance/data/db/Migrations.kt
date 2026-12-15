@@ -108,7 +108,25 @@ object Migrations {
         }
     }
 
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+    /**
+     * 3 → 4 (owners, app 1.12.0): the `owner` table (companies and projects an income or expense can belong to)
+     * and a nullable `ownerId` on templates and occurrences, NULL (personal) for every existing row. SQLite adds a
+     * column with a REFERENCES clause as long as its default is NULL, so no table is rebuilt.
+     */
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `owner` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                    "`archived` INTEGER NOT NULL, `position` INTEGER NOT NULL, `createdAtMs` INTEGER NOT NULL)",
+            )
+            listOf("transaction_template", "transaction_occurrence").forEach { table ->
+                db.execSQL("ALTER TABLE `$table` ADD COLUMN `ownerId` INTEGER REFERENCES `owner`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_${table}_ownerId` ON `$table` (`ownerId`)")
+            }
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
     /** Copies [columns] (those that exist before and after) into the rebuilt [table]; new columns start NULL. */
     private fun rebuild(db: SupportSQLiteDatabase, table: String, create: String, columns: String, indices: List<String>) {

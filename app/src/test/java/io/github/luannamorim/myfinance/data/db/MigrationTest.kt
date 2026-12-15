@@ -8,6 +8,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.luannamorim.myfinance.data.db.entity.AssetPriceEntity
+import io.github.luannamorim.myfinance.data.db.entity.OwnerEntity
 import io.github.luannamorim.myfinance.domain.model.EntryKind
 import io.github.luannamorim.myfinance.domain.model.OccurrenceState
 import io.github.luannamorim.myfinance.domain.model.PriceSource
@@ -152,6 +153,40 @@ class MigrationTest {
             room.marketDao().upsertPrices(listOf(price("100.5")))
             room.marketDao().upsertPrices(listOf(price("101.25")))
             assertEquals(listOf("101.25"), room.marketDao().listPrices().map { it.price })
+            room.openHelper.writableDatabase.query("PRAGMA foreign_key_check").use { assertEquals(0, it.count) }
+        } finally {
+            room.close()
+        }
+    }
+    @Test
+    fun v3_to_v4_addsOwners_andEveryTransactionStartsPersonal() = runBlocking<Unit> {
+        createVersion(3) { db ->
+            db.execSQL("INSERT INTO category (id, name, kind, icon, seedKey, archived, position, createdAtMs) VALUES (7, NULL, 'EXPENSE', 'home', 'expense.rent', 0, 0, 0)")
+            db.execSQL(
+                "INSERT INTO transaction_template (id, name, categoryId, kind, currency, expectedAmount, recurrenceUnit, recurrenceInterval, " +
+                    "startDate, anchorDate, endDate, description, active, generatedThrough, createdAtMs, updatedAtMs, assetId) " +
+                    "VALUES (1, 'Rent', 7, 'EXPENSE', 'BRL', 250000, 'MONTH', 1, 20400, 20400, NULL, NULL, 1, 20800, 0, 0, NULL)",
+            )
+            db.execSQL(
+                "INSERT INTO transaction_occurrence (id, templateId, scheduledDate, dueDate, name, categoryId, kind, currency, expectedAmount, " +
+                    "description, state, actualAmount, actualCurrency, actualDate, note, confirmedAtMs, customized, createdAtMs, updatedAtMs, assetId) " +
+                    "VALUES (2, 1, 20400, 20400, 'Rent', 7, 'EXPENSE', 'BRL', 250000, NULL, 'PENDING', NULL, NULL, NULL, NULL, NULL, 0, 0, 0, NULL)",
+            )
+        }
+        val room = Room.databaseBuilder(context, MyFinanceDatabase::class.java, name)
+            .addMigrations(*Migrations.ALL)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertNull(room.cashDao().getTemplate(1)!!.ownerId)
+            assertNull(room.cashDao().getOccurrence(2)!!.ownerId)
+            val owner = room.ownerDao().insert(OwnerEntity(name = "Minha Empresa", position = 0, createdAtMs = 0))
+            room.cashDao().updateOccurrence(room.cashDao().getOccurrence(2)!!.copy(ownerId = owner))
+            assertEquals(owner, room.cashDao().getOccurrence(2)!!.ownerId)
+            assertEquals(1, room.ownerDao().usageCount(owner))
+            // The new foreign key holds: an owner in use can't be deleted under its transactions.
+            val refused = runCatching { room.ownerDao().delete(owner) }
+            assertTrue(refused.isFailure)
             room.openHelper.writableDatabase.query("PRAGMA foreign_key_check").use { assertEquals(0, it.count) }
         } finally {
             room.close()

@@ -27,6 +27,8 @@ Field names are part of the file format: they are never renamed. New fields are 
 
 **Format 2 (stock quotes).** `assets` gained an optional `ticker`, and `assetPrices` (symbol, date, price, source, fetchedAtMs) and `assetSplits` (symbol, date, numerator, denominator) hold the stored quotes. `formatVersion` is 2 only when the data has a ticker, a price or a split, otherwise 1, so a backup without tracked assets still restores in an app that only knows format 1; one with them is refused there as an unsupported version. The manifest counts for `assetPrices` and `assetSplits` are written only when those lists are not empty, so a backup without quotes keeps the same nine counts as before. A format 1 backup (e.g. from 1.4.1) restores as is, with no tickers and no quotes.
 
+**Format 3 (owners, app 1.12.0).** `owners` (id, name, archived, position, createdAtMs) lists the companies and projects, and templates and occurrences gained an optional `ownerId` (null: personal). `formatVersion` is 3 when there is an owner or a transaction pointing at one, otherwise 2 or 1 as above, so a backup without owners still restores in 1.11.x and earlier; one with them is refused there as an unsupported version instead of losing them. The manifest count for `owners` is written only when the list is not empty. Restore inserts owners before transactions. Older backups restore with every transaction personal.
+
 Added in app 1.1.0 (transfers), all optional: `assetId` on templates and occurrences (a transfer's asset), `occurrenceId` on asset flows (the transfer a flow belongs to); `categoryId` became optional on templates and occurrences (transfers have none). A 1.0.0 backup restores as is. Restore inserts asset categories and assets before transactions, and flows after them, because transfers point at both.
 
 ## When backups run
@@ -74,6 +76,7 @@ If the app dies at any point, the database is either the old one or the new one,
 
 - UTF-8, comma separated, header row, RFC 4180 quoting.
 - Dates in ISO-8601 (`2026-11-12`), amounts as plain decimals with a dot (`2500.00`) and currency columns (`transactions.csv` has `currency` for the expected amount and `actual_currency` for the actual one).
+- `transactions.csv` ends with an `owner` column: the company or project the transaction belongs to, empty when personal.
 - Transfers appear in `transactions.csv` with type `TRANSFER_OUT` (cash → asset) or `TRANSFER_IN` (asset → cash), no category and the asset's name in the `asset` column; the flow they recorded is in `asset_flows.csv`, whose `transfer_id` is the transaction's `id`.
 - Text cells starting with `=`, `+`, `-`, `@`, a tab or a carriage return are prefixed with `'` to prevent formula injection in spreadsheets. Predefined categories that were never renamed are written with their English name.
 - **The export is not encrypted**; the app warns before writing it.

@@ -13,6 +13,7 @@ import io.github.luannamorim.myfinance.data.db.entity.CashAdjustmentEntity
 import io.github.luannamorim.myfinance.data.db.entity.CategoryEntity
 import io.github.luannamorim.myfinance.data.db.entity.ExchangeRateEntity
 import io.github.luannamorim.myfinance.data.db.entity.OccurrenceEntity
+import io.github.luannamorim.myfinance.data.db.entity.OwnerEntity
 import io.github.luannamorim.myfinance.data.db.entity.TransactionTemplateEntity
 
 /**
@@ -32,6 +33,7 @@ interface BackupDao {
     @Query("DELETE FROM exchange_rate") suspend fun clearExchangeRates()
     @Query("DELETE FROM asset_price") suspend fun clearAssetPrices()
     @Query("DELETE FROM asset_split") suspend fun clearAssetSplits()
+    @Query("DELETE FROM owner") suspend fun clearOwners()
 
     @Insert suspend fun insertCategories(items: List<CategoryEntity>)
     @Insert suspend fun insertTemplates(items: List<TransactionTemplateEntity>)
@@ -44,4 +46,5 @@ interface BackupDao {
     @Insert suspend fun insertExchangeRates(items: List<ExchangeRateEntity>)
     @Insert suspend fun insertAssetPrices(items: List<AssetPriceEntity>)
     @Insert suspend fun insertAssetSplits(items: List<AssetSplitEntity>)
+    @Insert suspend fun insertOwners(items: List<OwnerEntity>)
 }

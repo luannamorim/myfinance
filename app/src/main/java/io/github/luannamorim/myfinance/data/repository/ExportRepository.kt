@@ -44,6 +44,7 @@ class ExportRepository @Inject constructor(
         val portfolio = db.portfolioDao()
         val assets = portfolio.getAllAssets()
         val assetById = assets.associateBy { it.id }
+        val ownerName = db.ownerDao().getAll().associate { it.id to it.name }
 
         val zip = ZipOutputStream(out)
         fun file(name: String, header: List<String>, rows: List<List<String?>>) {
@@ -57,7 +58,7 @@ class ExportRepository @Inject constructor(
 
         file(
             "transactions.csv",
-            listOf("id", "type", "name", "category", "asset", "status", "due_date", "expected_amount", "currency", "actual_date", "actual_amount", "actual_currency", "recurring", "description", "note"),
+            listOf("id", "type", "name", "category", "asset", "status", "due_date", "expected_amount", "currency", "actual_date", "actual_amount", "actual_currency", "recurring", "description", "note", "owner"),
             cash.getAllOccurrences().sortedWith(compareBy({ it.dueDate }, { it.id })).map { o ->
                 listOf(
                     o.id.toString(), o.kind.name, Csv.safeText(o.name), Csv.safeText(o.categoryId?.let(categoryName::get)),
@@ -65,6 +66,7 @@ class ExportRepository @Inject constructor(
                     Csv.amount(Money(o.expectedAmount, o.currency)), o.currency.name, day(o.actualDate),
                     o.actualAmount?.let { Csv.amount(Money(it, o.actualCurrency ?: o.currency)) }, (o.actualCurrency ?: o.currency.takeIf { o.actualAmount != null })?.name,
                     if (o.templateId != null) "yes" else "no", Csv.safeText(o.description), Csv.safeText(o.note),
+                    Csv.safeText(o.ownerId?.let(ownerName::get)),
                 )
             },
         )

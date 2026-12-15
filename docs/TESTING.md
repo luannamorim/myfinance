@@ -57,6 +57,15 @@ Development is done without a device. The items below validate what only the dev
 - [ ] Opens on the current month and the arrows change it; search "rent" finds it within the month.
 - [ ] *Open* lists what is overdue, pending or upcoming; *Done* what was paid, received or transferred, with balance adjustments; tapping the selected chip again shows the whole month. Opening balances are not listed, only balance adjustments.
 
+### 3a. Owners
+- [ ] *Settings → Owners* lists Personal (the default) and nothing else; *+* adds "My company", which shows "No entries yet".
+- [ ] *New transaction* shows *Owner* under the category (not for transfers): pick "My company" and the hint about the same cash shows; *+ New* creates another owner and selects it.
+- [ ] A monthly expense for "My company": every month carries the owner; editing it back to Personal moves the pending months only, paid ones keep "My company".
+- [ ] Cash Flow shows *All · Personal · My company*: under All, *By owner* splits the month (tap a line to filter) and company lines show the owner under the amount; filtered, the balances give way to a note and the figures are only that owner's.
+- [ ] History and *Recurring* filter the same way; searching the owner's name finds its entries.
+- [ ] Deleting an owner with entries is refused with a message; archiving hides it from the editor but keeps it in past months.
+- [ ] A backup with owners restores them; the CSV's `transactions.csv` has the `owner` column.
+
 ### 4. Exchange rates
 - [ ] With internet, *Settings → Currency and exchange rate → Update now* fetches today's PTAX (or the last business day before ~13:00) and shows its date.
 - [ ] In airplane mode the app keeps working with the last rate; a manual rate can be entered and is used.

@@ -664,4 +664,30 @@
     <string name="stocks_error_network">Couldn\'t reach Yahoo Finance. The last quotes stay in use.</string>
     <string name="stocks_error_format">Yahoo Finance answered something unexpected. The last quotes stay in use.</string>
     <string name="stocks_error_not_found">A ticker wasn\'t found (renamed or delisted?). Its last quote stays in use.</string>
+    <!-- Owners: the companies and projects an income or expense can belong to -->
+    <string name="owner_label">Owner</string>
+    <string name="owner_personal">Personal</string>
+    <string name="owner_new">New</string>
+    <string name="owner_new_title">New owner</string>
+    <string name="owner_edit_title">Edit owner</string>
+    <string name="owner_name">Name</string>
+    <string name="owner_name_hint">e.g. My company, App project</string>
+    <string name="owner_editor_hint">Same cash and net worth: the owner is for filtering and splitting the figures.</string>
+    <string name="owner_filter_all">All</string>
+    <string name="owners_title">Owners</string>
+    <string name="owners_hint">Your companies and projects</string>
+    <string name="owners_intro">The owner says whether an income or expense is yours or one of your companies\' or projects\'. Cash and net worth stay one; the owner is for filtering and splitting the figures.</string>
+    <string name="owners_personal_hint">Default for new entries</string>
+    <string name="owners_none">No entries yet</string>
+    <plurals name="owners_count">
+        <item quantity="one">%d entry</item>
+        <item quantity="other">%d entries</item>
+    </plurals>
+    <string name="owners_archived">Archived</string>
+    <string name="owners_archive_hint">Archived owners leave the choices but stay in history and in past months. Only an owner without entries can be deleted.</string>
+    <string name="owner_in_use_title">Owner in use</string>
+    <string name="owner_in_use_message">Some transactions belong to this owner, so it can\'t be deleted. Archive it to hide it from the choices.</string>
+    <string name="cashflow_by_owner">By owner</string>
+    <string name="cashflow_owner_line">in %1$s · out %2$s</string>
+    <string name="cashflow_owner_note">Only what belongs to %1$s this month. Cash is one, so the balances show under All.</string>
 </resources>

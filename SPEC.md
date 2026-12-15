@@ -120,6 +120,10 @@ MyFinance is a single-user app where the user enters everything by hand, sees ca
 
 37. MUST let the user add a US stock, ETF or crypto (USD, from Yahoo Finance) by ticker, quantity and price per unit. The value is quantity × the latest daily close on or before the date, converted like any US$ asset; splits rescale quantities, so a purchase dated before a split is entered with today's share count and the form says so. Buy and Sell record the shares (with or without cash); Sell all closes the position. Prices are fetched when the app comes to the foreground (at most every 15 minutes, unless turned off; no background job) and on demand; on failure the last price and its date stay and the error is shown in Settings. Backups and the CSV export include the quotes. Spin-offs appear as fractional splits and dividends are not tracked.
 
+### Owners (1.12.0)
+
+38. MUST let the user mark each income or expense, one-time or recurring, as personal (the default) or as belonging to one of their companies or projects (an **owner**, *titular* in Portuguese), managed in *Settings → Owners* (create, rename, archive; delete only when unused). A recurring transaction's owner applies to the occurrences it generates, and changing it follows FR 10. Transfers have no owner. Cash, balances, projections and net worth stay one: the owner only narrows and splits the figures. Cash Flow, History and the recurring list MUST offer a filter (All, Personal, each owner) and show the owner of a company or project entry on its line; Cash Flow MUST show the month per owner (received − paid so far) in the whole view and hide the balances while narrowed. Backups and the CSV export include owners.
+
 ## Non-functional requirements
 
 - **Offline-first:** every feature works without internet. The network use is fetching public exchange rates from `api.bcb.gov.br` and, only when an asset follows a quote, daily closes from Yahoo Finance (`query1`/`query2.finance.yahoo.com`), over HTTPS; automatic fetching can be turned off for each ("Update" still fetches on demand) and requests carry only a date range, the tickers held or the text typed in the ticker search.

@@ -26,6 +26,16 @@ data class CategoryEntity(
     val createdAtMs: Long,
 )
 
+/** A company or project an income or expense can belong to ("titular"); personal entries have none. */
+@Entity(tableName = "owner")
+data class OwnerEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val archived: Boolean = false,
+    val position: Int,
+    val createdAtMs: Long,
+)
+
 /**
  * Recurring transaction definition; dates are epoch days, amounts minor units. Income and expenses have a
  * category; transfers have an asset instead (NULL again if the asset is deleted).
@@ -35,8 +45,9 @@ data class CategoryEntity(
     foreignKeys = [
         ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["categoryId"], onDelete = ForeignKey.RESTRICT),
         ForeignKey(entity = AssetEntity::class, parentColumns = ["id"], childColumns = ["assetId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(entity = OwnerEntity::class, parentColumns = ["id"], childColumns = ["ownerId"], onDelete = ForeignKey.RESTRICT),
     ],
-    indices = [Index("categoryId"), Index("assetId")],
+    indices = [Index("categoryId"), Index("assetId"), Index("ownerId")],
 )
 data class TransactionTemplateEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -56,6 +67,8 @@ data class TransactionTemplateEntity(
     val createdAtMs: Long,
     val updatedAtMs: Long,
     val assetId: Long? = null,
+    /** The owner (company or project); NULL when personal. Copied to the occurrences it generates. */
+    val ownerId: Long? = null,
 )
 
 /**
@@ -70,6 +83,7 @@ data class TransactionTemplateEntity(
         ForeignKey(entity = TransactionTemplateEntity::class, parentColumns = ["id"], childColumns = ["templateId"], onDelete = ForeignKey.SET_NULL),
         ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["categoryId"], onDelete = ForeignKey.RESTRICT),
         ForeignKey(entity = AssetEntity::class, parentColumns = ["id"], childColumns = ["assetId"], onDelete = ForeignKey.SET_NULL),
+        ForeignKey(entity = OwnerEntity::class, parentColumns = ["id"], childColumns = ["ownerId"], onDelete = ForeignKey.RESTRICT),
     ],
     indices = [
         Index(value = ["templateId", "scheduledDate"], unique = true),
@@ -78,6 +92,7 @@ data class TransactionTemplateEntity(
         Index("state"),
         Index("categoryId"),
         Index("assetId"),
+        Index("ownerId"),
     ],
 )
 data class OccurrenceEntity(
@@ -101,6 +116,8 @@ data class OccurrenceEntity(
     val createdAtMs: Long,
     val updatedAtMs: Long,
     val assetId: Long? = null,
+    /** The owner (company or project); NULL when personal. */
+    val ownerId: Long? = null,
 )
 
 /** Opening balance (one per currency) or a balance adjustment; `amount` is signed. */

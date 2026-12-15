@@ -105,6 +105,25 @@ class BackupArchiveTest {
     }
 
     @Test
+    fun formatVersion_threeWithOwners_andTheirCountOnlyWhenPresent() {
+        assertFalse(data.counts().containsKey("owners"))
+        val owner = OwnerDto(id = 1, name = "Minha Empresa", position = 0, createdAtMs = 0)
+        val withOwner = data.copy(owners = listOf(owner))
+        assertEquals(3, withOwner.requiredFormatVersion())
+        assertEquals(1, withOwner.counts()["owners"])
+        // Owners outrank quotes, and a transaction pointing at an owner needs format 3 on its own.
+        assertEquals(3, withOwner.copy(assetSplits = listOf(AssetSplitDto("AAPL", 1, "2", "1"))).requiredFormatVersion())
+        val owned = OccurrenceDto(
+            id = 9, dueDate = 1, name = "Contador", kind = "EXPENSE", currency = "BRL", expectedAmount = 45_000, state = "PENDING",
+            createdAtMs = 0, updatedAtMs = 0, ownerId = 1,
+        )
+        assertEquals(3, data.copy(occurrences = listOf(owned)).requiredFormatVersion())
+        val file = tmp.newFile("v3.zip")
+        file.outputStream().use { BackupArchive.write(it, withOwner.copy(assets = emptyList()), "{}", emptyMap(), meta) }
+        assertEquals(3, BackupArchive.read(file, staging()).manifest.formatVersion)
+    }
+
+    @Test
     fun hashMismatch_rejected() = assertFails<BackupError.Corrupted> {
         val bad = rewrite(archive(), { name, b -> if (name == "images/assets/b.jpg") name to b.copyOf().also { it[10] = (it[10] + 1).toByte() } else name to b })
         BackupArchive.read(bad, staging())
@@ -150,7 +169,7 @@ class BackupArchiveTest {
     @Test
     fun newerFormatVersion_rejected() = assertFails<BackupError.UnsupportedVersion> {
         BackupArchive.read(
-            rewrite(archive(), { n, b -> if (n == BackupArchive.MANIFEST) n to b.decodeToString().replace("\"formatVersion\":1", "\"formatVersion\":3").toByteArray() else n to b }),
+            rewrite(archive(), { n, b -> if (n == BackupArchive.MANIFEST) n to b.decodeToString().replace("\"formatVersion\":1", "\"formatVersion\":4").toByteArray() else n to b }),
             staging(),
         )
     }

@@ -33,6 +33,7 @@ import io.github.luannamorim.myfinance.domain.cash.HistoryFilter
 import io.github.luannamorim.myfinance.domain.cash.HistoryProgress
 import io.github.luannamorim.myfinance.ui.common.LocalFormats
 import io.github.luannamorim.myfinance.ui.common.OccurrenceRowItem
+import io.github.luannamorim.myfinance.ui.common.OwnerFilterRow
 import io.github.luannamorim.myfinance.ui.common.seedNameRes
 import io.github.luannamorim.myfinance.ui.components.AmountDisplay
 import io.github.luannamorim.myfinance.ui.components.ContentMaxWidth
@@ -88,9 +89,12 @@ fun HistoryContent(
                     ProgressChip(stringResource(R.string.history_done), HistoryProgress.DONE, f.progress, onFilter)
                 }
             }
+            if (state.owners.isNotEmpty()) {
+                item(key = "owner") { OwnerFilterRow(state.owners, f.owner, { o -> onFilter { it.copy(owner = o) } }) }
+            }
             if (state.items.isEmpty()) {
                 item {
-                    val narrowed = f.query.isNotBlank() || f.progress != null
+                    val narrowed = f.query.isNotBlank() || f.progress != null || f.owner != null
                     Text(
                         stringResource(if (narrowed) R.string.history_no_results else R.string.history_empty_month),
                         style = FinanceTheme.type.body,

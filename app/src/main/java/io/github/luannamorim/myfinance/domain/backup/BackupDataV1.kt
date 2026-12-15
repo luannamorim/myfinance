@@ -25,6 +25,8 @@ data class BackupDataV1(
     /** Since format 2 (stock quotes). */
     val assetPrices: List<AssetPriceDto> = emptyList(),
     val assetSplits: List<AssetSplitDto> = emptyList(),
+    /** Since format 3 (owners): the companies and projects transactions can belong to. */
+    val owners: List<OwnerDto> = emptyList(),
 ) {
     /** Rows per table, written to the manifest and checked on restore. */
     fun counts(): Map<String, Int> = mapOf(
@@ -38,16 +40,23 @@ data class BackupDataV1(
         "valuations" to valuations.size,
         "exchangeRates" to exchangeRates.size,
     ).let { base ->
-        // Only when present, so a backup without quotes keeps the nine keys an older app checks.
+        // Only when present, so a backup without quotes or owners keeps the nine keys an older app checks.
         base + listOfNotNull(
             ("assetPrices" to assetPrices.size).takeIf { assetPrices.isNotEmpty() },
             ("assetSplits" to assetSplits.size).takeIf { assetSplits.isNotEmpty() },
+            ("owners" to owners.size).takeIf { owners.isNotEmpty() },
         )
     }
 
-    /** 2 when the data holds tickers or quotes (an app that only knows format 1 can't represent them), else 1. */
-    fun requiredFormatVersion(): Int =
-        if (assets.any { it.ticker != null } || assetPrices.isNotEmpty() || assetSplits.isNotEmpty()) 2 else 1
+    /**
+     * The oldest format that can represent the data, so older apps still restore what they can read and refuse
+     * what they would lose: 3 with owners (or a transaction pointing at one), 2 with tickers or quotes, else 1.
+     */
+    fun requiredFormatVersion(): Int = when {
+        owners.isNotEmpty() || templates.any { it.ownerId != null } || occurrences.any { it.ownerId != null } -> 3
+        assets.any { it.ticker != null } || assetPrices.isNotEmpty() || assetSplits.isNotEmpty() -> 2
+        else -> 1
+    }
 
     /** Every image path referenced by the data (relative to filesDir). */
     fun referencedImages(): Set<String> = assets.mapNotNull { it.imagePath }.toSet()
@@ -67,6 +76,8 @@ data class TemplateDto(
     val createdAtMs: Long, val updatedAtMs: Long,
     /** Since app 1.1.0 (transfers). */
     val assetId: Long? = null,
+    /** Since format 3: the owner (company or project); null when personal. */
+    val ownerId: Long? = null,
 )
 
 @Serializable
@@ -78,6 +89,8 @@ data class OccurrenceDto(
     val createdAtMs: Long, val updatedAtMs: Long,
     /** Since app 1.1.0 (transfers). */
     val assetId: Long? = null,
+    /** Since format 3: the owner (company or project); null when personal. */
+    val ownerId: Long? = null,
 )
 
 @Serializable
@@ -119,6 +132,10 @@ data class ExchangeRateDto(
 /** Since format 2: a stored daily close (price is a plain decimal string). */
 @Serializable
 data class AssetPriceDto(val symbol: String, val date: Long, val price: String, val source: String, val fetchedAtMs: Long)
+
+/** Since format 3: a company or project transactions can belong to. */
+@Serializable
+data class OwnerDto(val id: Long, val name: String, val archived: Boolean = false, val position: Int, val createdAtMs: Long)
 
 /** Since format 2: each share becomes numerator ÷ denominator shares (decimal strings). */
 @Serializable

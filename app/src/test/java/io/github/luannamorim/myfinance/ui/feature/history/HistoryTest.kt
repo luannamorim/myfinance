@@ -12,9 +12,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.github.luannamorim.myfinance.domain.cash.CashLedger
 import io.github.luannamorim.myfinance.domain.cash.HistoryFilter
 import io.github.luannamorim.myfinance.domain.cash.HistoryProgress
+import io.github.luannamorim.myfinance.domain.cash.OwnerFilter
 import io.github.luannamorim.myfinance.domain.model.Category
 import io.github.luannamorim.myfinance.domain.model.EntryKind.EXPENSE
 import io.github.luannamorim.myfinance.domain.model.EntryKind.INCOME
+import io.github.luannamorim.myfinance.domain.model.Owner
 import io.github.luannamorim.myfinance.testutil.PHONE_TALL
 import io.github.luannamorim.myfinance.testutil.adjustment
 import io.github.luannamorim.myfinance.domain.fx.ExchangeRates
@@ -79,6 +81,37 @@ class HistoryTest {
         val groceries = s.items.filterIsInstance<HistoryItem.Transaction>().first { it.row.name == "Groceries" }.row
         assertEquals(usd("62.48"), groceries.amount) // R$ 312,40 / 5,00
         assertEquals(brl("312.40"), groceries.original)
+    }
+
+    private val company = Owner(1, "My Company", archived = false, position = 0)
+    private val withOwner = ledger.copy(
+        occurrences = ledger.occurrences + confirmed(EXPENSE, brl("450.00"), "2026-11-10", category = 30, name = "Accountant").copy(ownerId = 1),
+    )
+
+    @Test
+    fun ownerFilter_narrowsTheMonth_searchFindsTheOwner_andRowsAreTagged() {
+        val all = historyState(withOwner, categories, HistoryFilter(nov), emptyMap(), today, allOwners = listOf(company))
+        assertEquals(listOf(company), all.owners)
+        val rows = all.items.filterIsInstance<HistoryItem.Transaction>().map { it.row }
+        assertEquals("My Company", rows.single { it.name == "Accountant" }.owner)
+        assertNull(rows.single { it.name == "Groceries" }.owner)
+
+        val narrowed = historyState(withOwner, categories, HistoryFilter(nov, owner = OwnerFilter.Of(1)), emptyMap(), today, allOwners = listOf(company))
+        assertEquals(listOf("Accountant"), narrowed.items.filterIsInstance<HistoryItem.Transaction>().map { it.row.name })
+        assertNull(narrowed.items.filterIsInstance<HistoryItem.Transaction>().single().row.owner)
+
+        val personal = historyState(withOwner, categories, HistoryFilter(nov, owner = OwnerFilter.Personal), emptyMap(), today, allOwners = listOf(company))
+        assertEquals(listOf("Groceries", "Rent", "Salary"), personal.items.filterIsInstance<HistoryItem.Transaction>().map { it.row.name })
+
+        val search = historyState(withOwner, categories, HistoryFilter(nov, query = "company"), emptyMap(), today, allOwners = listOf(company))
+        assertEquals(listOf("Accountant"), search.items.filterIsInstance<HistoryItem.Transaction>().map { it.row.name })
+    }
+
+    @Test
+    fun screenshot_withOwners() {
+        val state = historyState(withOwner, categories, HistoryFilter(nov), emptyMap(), today, allOwners = listOf(company))
+        compose.snapBothThemes("history_owners") { HistoryContent(state, {}, {}) }
+        compose.onNodeWithText("All").assertExists()
     }
 
     @Test

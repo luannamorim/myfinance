@@ -29,7 +29,8 @@ import javax.inject.Singleton
 /**
  * What the transaction editor saves. Income and expenses have a [categoryId]; transfers have an [assetId]
  * instead, and a blank [name] (it defaults to the asset's). [alreadySettled] applies to one-time transactions
- * only; a settled transfer between currencies also needs [assetAmount], in the asset's currency.
+ * only; a settled transfer between currencies also needs [assetAmount], in the asset's currency. [ownerId] is
+ * the company or project an income or expense belongs to (null: personal); transfers have none.
  */
 data class TransactionDraft(
     val name: String,
@@ -43,6 +44,7 @@ data class TransactionDraft(
     val alreadySettled: Boolean = false,
     val assetId: Long? = null,
     val assetAmount: Money? = null,
+    val ownerId: Long? = null,
 )
 
 /** A confirmed transfer keeps its asset and direction: undo it first. */
@@ -103,7 +105,7 @@ class CashRepository @Inject constructor(
                         actualCurrency = if (settled) draft.amount.currency else null,
                         actualDate = if (settled) draft.date.toEpochDay() else null,
                         confirmedAtMs = if (settled) now else null,
-                        createdAtMs = now, updatedAtMs = now, assetId = draft.assetId,
+                        createdAtMs = now, updatedAtMs = now, assetId = draft.assetId, ownerId = draft.ownerId,
                     )
                     val id = dao.insertOccurrence(row)
                     transfers.sync(row.copy(id = id), draft.assetAmount, now)
@@ -117,7 +119,7 @@ class CashRepository @Inject constructor(
                             expectedAmount = draft.amount.minor, recurrenceUnit = draft.rule.unit, recurrenceInterval = draft.rule.interval,
                             startDate = draft.date.toEpochDay(), anchorDate = draft.date.toEpochDay(), endDate = draft.endDate?.toEpochDay(),
                             description = draft.description.clean(), generatedThrough = start.minusDays(1).toEpochDay(),
-                            createdAtMs = now, updatedAtMs = now, assetId = draft.assetId,
+                            createdAtMs = now, updatedAtMs = now, assetId = draft.assetId, ownerId = draft.ownerId,
                         ),
                     )
                     generate(templateId, today)
@@ -151,7 +153,7 @@ class CashRepository @Inject constructor(
                         expectedAmount = draft.amount.minor, recurrenceUnit = rule.unit, recurrenceInterval = rule.interval,
                         anchorDate = nextDueDate?.toEpochDay() ?: current.anchorDate, endDate = draft.endDate?.toEpochDay(),
                         description = draft.description.clean(), generatedThrough = today.minusDays(1).toEpochDay(),
-                        updatedAtMs = time.nowMs(), assetId = draft.assetId,
+                        updatedAtMs = time.nowMs(), assetId = draft.assetId, ownerId = draft.ownerId,
                     ),
                 )
                 if (current.active) generate(id, today)
@@ -219,7 +221,7 @@ class CashRepository @Inject constructor(
                 OccurrenceEntity(
                     templateId = t.id, scheduledDate = date.toEpochDay(), dueDate = date.toEpochDay(), name = t.name,
                     categoryId = t.categoryId, kind = t.kind, currency = t.currency, expectedAmount = t.expectedAmount,
-                    description = t.description, createdAtMs = now, updatedAtMs = now, assetId = t.assetId,
+                    description = t.description, createdAtMs = now, updatedAtMs = now, assetId = t.assetId, ownerId = t.ownerId,
                 )
             },
         )
@@ -285,7 +287,7 @@ class CashRepository @Inject constructor(
             it.copy(
                 name = draft.name.trim(), categoryId = draft.categoryId, kind = draft.kind, currency = draft.amount.currency,
                 expectedAmount = draft.amount.minor, dueDate = draft.date.toEpochDay(), description = draft.description.clean(),
-                assetId = draft.assetId,
+                assetId = draft.assetId, ownerId = draft.ownerId,
             ).let { row ->
                 if (!settle) row else row.copy(
                     state = OccurrenceState.CONFIRMED, actualAmount = draft.amount.minor, actualCurrency = draft.amount.currency,
@@ -398,6 +400,7 @@ class CashRepository @Inject constructor(
         require(draft.endDate == null || !draft.endDate.isBefore(draft.date)) { "End date is before the first date" }
         if (draft.kind.isTransfer) {
             require(draft.categoryId == null) { "Transfers have no category" }
+            require(draft.ownerId == null) { "Transfers have no owner" }
             val assetId = requireNotNull(draft.assetId) { "A transfer needs an asset" }
             val portfolio = db.portfolioDao()
             val asset = checkNotNull(portfolio.getAsset(assetId)) { "Asset $assetId not found" }
@@ -408,6 +411,7 @@ class CashRepository @Inject constructor(
         require(draft.assetId == null) { "Only transfers have an asset" }
         val category = checkNotNull(db.categoryDao().get(requireNotNull(draft.categoryId) { "Category is required" })) { "Category not found" }
         require(category.kind == draft.kind) { "Category kind doesn't match the transaction" }
+        draft.ownerId?.let { checkNotNull(db.ownerDao().get(it)) { "Owner not found" } }
         return draft
     }
 

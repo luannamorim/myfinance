@@ -26,7 +26,7 @@ data class BackupManifest(
     val entries: List<ManifestEntry>,
 ) {
     companion object {
-        const val FORMAT_VERSION = 2
+        const val FORMAT_VERSION = 3
     }
 }
 

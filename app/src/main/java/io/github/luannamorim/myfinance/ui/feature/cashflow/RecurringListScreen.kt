@@ -27,13 +27,20 @@ import io.github.luannamorim.myfinance.core.time.TimeSource
 import io.github.luannamorim.myfinance.core.time.today
 import io.github.luannamorim.myfinance.data.repository.CashRepository
 import io.github.luannamorim.myfinance.data.repository.CategoryRepository
+import io.github.luannamorim.myfinance.data.repository.OwnerRepository
+import io.github.luannamorim.myfinance.domain.cash.OwnerFilter
+import io.github.luannamorim.myfinance.domain.cash.ownedBy
 import io.github.luannamorim.myfinance.domain.cash.RecurrenceRule
 import io.github.luannamorim.myfinance.domain.model.Category
 import io.github.luannamorim.myfinance.domain.model.EntryKind
 import io.github.luannamorim.myfinance.domain.model.Money
 import io.github.luannamorim.myfinance.domain.model.OccurrenceState
+import io.github.luannamorim.myfinance.domain.model.Owner
 import io.github.luannamorim.myfinance.ui.common.CategoryIcons
 import io.github.luannamorim.myfinance.ui.common.LocalFormats
+import io.github.luannamorim.myfinance.ui.common.OwnerFilterRow
+import io.github.luannamorim.myfinance.ui.common.OwnerTag
+import io.github.luannamorim.myfinance.ui.common.ownersToOffer
 import io.github.luannamorim.myfinance.ui.common.TransferIcon
 import io.github.luannamorim.myfinance.ui.common.directionLabel
 import io.github.luannamorim.myfinance.ui.common.displayName
@@ -47,6 +54,7 @@ import io.github.luannamorim.myfinance.ui.components.SectionHeader
 import io.github.luannamorim.myfinance.ui.feature.settings.CategoryBadge
 import io.github.luannamorim.myfinance.ui.theme.FinanceTheme
 import io.github.luannamorim.myfinance.ui.theme.Spacing
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -63,33 +71,57 @@ data class TemplateRow(
     val category: Category?,
     val nextDue: LocalDate?,
     val active: Boolean,
+    /** The company or project it belongs to; null when personal or when the list is narrowed to one owner. */
+    val owner: String? = null,
 )
 
-data class RecurringUiState(val loading: Boolean = true, val active: List<TemplateRow> = emptyList(), val inactive: List<TemplateRow> = emptyList())
+data class RecurringUiState(
+    val loading: Boolean = true,
+    val active: List<TemplateRow> = emptyList(),
+    val inactive: List<TemplateRow> = emptyList(),
+    /** The owners the filter offers (empty: no filter row). */
+    val owners: List<Owner> = emptyList(),
+    val ownerFilter: OwnerFilter? = null,
+)
 
 @HiltViewModel
-class RecurringListViewModel @Inject constructor(cash: CashRepository, categories: CategoryRepository, time: TimeSource) : ViewModel() {
-    val state: StateFlow<RecurringUiState> = combine(cash.ledger, categories.observeAll()) { ledger, cats ->
+class RecurringListViewModel @Inject constructor(cash: CashRepository, categories: CategoryRepository, owners: OwnerRepository, time: TimeSource) : ViewModel() {
+    private val ownerFilter = MutableStateFlow<OwnerFilter?>(null)
+
+    val state: StateFlow<RecurringUiState> = combine(cash.ledger, categories.observeAll(), owners.observeAll(), ownerFilter) { ledger, cats, own, requested ->
         val today = time.today()
         val byId = cats.associateBy { it.id }
-        val rows = ledger.templates.map { t ->
+        val ownerById = own.associateBy { it.id }
+        val filter = requested?.takeIf { it !is OwnerFilter.Of || it.ownerId in ownerById }
+        val rows = ledger.ownedBy(filter).templates.map { t ->
             val next = ledger.occurrences
                 .filter { it.templateId == t.id && it.state == OccurrenceState.PENDING && !it.dueDate.isBefore(today) }
                 .minOfOrNull { it.dueDate }
-            TemplateRow(t.id, t.name, t.kind, t.expected, t.rule, byId[t.categoryId], next, t.active)
+            val owner = if (filter == null) t.ownerId?.let { ownerById[it]?.name } else null
+            TemplateRow(t.id, t.name, t.kind, t.expected, t.rule, byId[t.categoryId], next, t.active, owner)
         }.sortedWith(compareBy<TemplateRow, LocalDate?>(nullsLast()) { it.nextDue }.thenBy { it.name.lowercase() })
-        RecurringUiState(loading = false, active = rows.filter { it.active }, inactive = rows.filterNot { it.active })
+        RecurringUiState(
+            loading = false,
+            active = rows.filter { it.active },
+            inactive = rows.filterNot { it.active },
+            owners = ownersToOffer(own, ledger.templates.mapNotNullTo(mutableSetOf()) { it.ownerId }, filter),
+            ownerFilter = filter,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RecurringUiState())
+
+    fun setOwnerFilter(value: OwnerFilter?) {
+        ownerFilter.value = value
+    }
 }
 
 @Composable
 fun RecurringListScreen(onBack: () -> Unit, onOpen: (Long) -> Unit, onAdd: () -> Unit, viewModel: RecurringListViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    RecurringListContent(state, onBack, onOpen, onAdd)
+    RecurringListContent(state, onBack, onOpen, onAdd, viewModel::setOwnerFilter)
 }
 
 @Composable
-fun RecurringListContent(state: RecurringUiState, onBack: () -> Unit, onOpen: (Long) -> Unit, onAdd: () -> Unit) {
+fun RecurringListContent(state: RecurringUiState, onBack: () -> Unit, onOpen: (Long) -> Unit, onAdd: () -> Unit, onOwnerFilter: (OwnerFilter?) -> Unit = {}) {
     DetailScaffold(
         title = stringResource(R.string.recurring_title),
         onBack = onBack,
@@ -104,6 +136,7 @@ fun RecurringListContent(state: RecurringUiState, onBack: () -> Unit, onOpen: (L
             )
             return@DetailScaffold
         }
+        if (state.owners.isNotEmpty()) OwnerFilterRow(state.owners, state.ownerFilter, onOwnerFilter)
         if (state.active.isNotEmpty()) {
             SectionHeader(stringResource(R.string.recurring_active))
             state.active.forEach { TemplateCard(it, onOpen) }
@@ -135,7 +168,10 @@ private fun TemplateCard(row: TemplateRow, onOpen: (Long) -> Unit) {
                 )
             }
             Spacer(Modifier.width(Spacing.s))
-            AmountDisplay(if (row.kind.cashInflow) row.amount else -row.amount, signed = row.kind.cashInflow)
+            Column(horizontalAlignment = Alignment.End) {
+                AmountDisplay(if (row.kind.cashInflow) row.amount else -row.amount, signed = row.kind.cashInflow)
+                row.owner?.let { OwnerTag(it) }
+            }
         }
     }
 }

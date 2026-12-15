@@ -9,6 +9,7 @@ import io.github.luannamorim.myfinance.core.time.TimeSource
 import io.github.luannamorim.myfinance.core.time.today
 import io.github.luannamorim.myfinance.data.repository.CashRepository
 import io.github.luannamorim.myfinance.data.repository.CategoryRepository
+import io.github.luannamorim.myfinance.data.repository.OwnerRepository
 import io.github.luannamorim.myfinance.data.repository.ExchangeRateRepository
 import io.github.luannamorim.myfinance.data.repository.PortfolioRepository
 import io.github.luannamorim.myfinance.domain.cash.DisplayStatus
@@ -16,6 +17,7 @@ import io.github.luannamorim.myfinance.domain.cash.OccurrenceStatus
 import io.github.luannamorim.myfinance.domain.fx.ExchangeRates
 import io.github.luannamorim.myfinance.domain.model.AssetFlow
 import io.github.luannamorim.myfinance.domain.model.Category
+import io.github.luannamorim.myfinance.domain.model.Owner
 import io.github.luannamorim.myfinance.domain.model.Money
 import io.github.luannamorim.myfinance.domain.model.Occurrence
 import io.github.luannamorim.myfinance.domain.model.TransactionTemplate
@@ -40,6 +42,8 @@ data class OccurrenceDetailUiState(
     val occurrence: Occurrence? = null,
     val status: DisplayStatus = DisplayStatus.UPCOMING,
     val category: Category? = null,
+    /** The company or project it belongs to; null when personal. */
+    val owner: Owner? = null,
     val template: TransactionTemplate? = null,
     val today: LocalDate = LocalDate.MIN,
     val confirming: Boolean = false,
@@ -66,6 +70,7 @@ class OccurrenceDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val cash: CashRepository,
     categories: CategoryRepository,
+    owners: OwnerRepository,
     portfolio: PortfolioRepository,
     rates: ExchangeRateRepository,
     private val time: TimeSource,
@@ -74,7 +79,10 @@ class OccurrenceDetailViewModel @Inject constructor(
     private val id = savedStateHandle.toRoute<OccurrenceDetailRoute>().id
     private val ui = MutableStateFlow(OccurrenceDetailUiState())
 
-    val state: StateFlow<OccurrenceDetailUiState> = combine(cash.ledger, categories.observeAll(), portfolio.data, rates.rates, ui) { ledger, cats, assets, r, local ->
+    /** Categories and owners (combine takes at most five flows). */
+    private val names = combine(categories.observeAll(), owners.observeAll()) { c, o -> c to o }
+
+    val state: StateFlow<OccurrenceDetailUiState> = combine(cash.ledger, names, portfolio.data, rates.rates, ui) { ledger, (cats, own), assets, r, local ->
         val today = time.today()
         val occurrence = ledger.occurrences.firstOrNull { it.id == id }
         if (occurrence == null) {
@@ -85,6 +93,7 @@ class OccurrenceDetailViewModel @Inject constructor(
                 occurrence = occurrence,
                 status = OccurrenceStatus.of(occurrence, today),
                 category = cats.firstOrNull { it.id == occurrence.categoryId },
+                owner = occurrence.ownerId?.let { o -> own.firstOrNull { it.id == o } },
                 template = occurrence.templateId?.let { t -> ledger.templates.firstOrNull { it.id == t } },
                 today = today,
                 target = assets.transferTarget(occurrence.assetId),

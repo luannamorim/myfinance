@@ -14,6 +14,7 @@ import io.github.luannamorim.myfinance.data.repository.BackupTrigger
 import io.github.luannamorim.myfinance.data.repository.CashRepository
 import io.github.luannamorim.myfinance.data.repository.CategoryRepository
 import io.github.luannamorim.myfinance.data.repository.ExchangeRateRepository
+import io.github.luannamorim.myfinance.data.repository.OwnerRepository
 import io.github.luannamorim.myfinance.data.repository.PortfolioRepository
 import io.github.luannamorim.myfinance.data.repository.TransactionDraft
 import io.github.luannamorim.myfinance.domain.cash.RecurrenceRule
@@ -43,6 +44,7 @@ class BackupEnv {
     val keyStore = testKeyStore()
     val categories = CategoryRepository(db, time, BackupTrigger { })
     val cash = CashRepository(db, time, BackupTrigger { })
+    val owners = OwnerRepository(db, time, BackupTrigger { })
     val portfolio = PortfolioRepository(db, time, BackupTrigger { }, images)
     val rates = ExchangeRateRepository(
         db,
@@ -102,6 +104,15 @@ suspend fun BackupEnv.populateEverything(assetImage: String? = null) {
     cash.create(TransactionDraft("Ração", pets, EntryKind.EXPENSE, brl("150.00"), d("2026-11-08"), null, alreadySettled = true))
     cash.create(TransactionDraft("Projeto", consulting, EntryKind.INCOME, usd("1200.00"), d("2026-11-20"), null, description = "Fatura 7"))
     cash.addAdjustment(brl("7000.00"), d("2026-11-10"), "conferência com o banco")
+
+    // Owners: a company with a recurring expense, and an archived project that keeps its one-time income.
+    val company = owners.create("Minha Empresa")
+    cash.create(
+        TransactionDraft("Contador", seedCategory("expense.other_expenses"), EntryKind.EXPENSE, brl("450.00"), d("2026-11-10"), RecurrenceRule.MONTHLY, ownerId = company),
+    )
+    val project = owners.create("Freela 2025")
+    cash.create(TransactionDraft("Site", consulting, EntryKind.INCOME, brl("3000.00"), d("2026-11-03"), null, alreadySettled = true, ownerId = project))
+    owners.setArchived(project, true)
 
     // Portfolio: BRL investment with photo, quantity, contribution and valuations; USD ETF partially sold;
     // an inherited personal asset (initial 0) fully disposed of.

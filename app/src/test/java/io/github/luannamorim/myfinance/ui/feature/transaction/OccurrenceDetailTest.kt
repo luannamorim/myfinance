@@ -16,6 +16,7 @@ import io.github.luannamorim.myfinance.core.time.FakeTimeSource
 import io.github.luannamorim.myfinance.data.images.ImageStore
 import io.github.luannamorim.myfinance.data.repository.BackupTrigger
 import io.github.luannamorim.myfinance.data.repository.CashRepository
+import io.github.luannamorim.myfinance.data.repository.OwnerRepository
 import io.github.luannamorim.myfinance.data.repository.CategoryRepository
 import io.github.luannamorim.myfinance.data.repository.PortfolioRepository
 import io.github.luannamorim.myfinance.data.repository.TransactionDraft
@@ -56,6 +57,7 @@ class OccurrenceDetailTest {
     private val time = FakeTimeSource()
     private val categories = CategoryRepository(db, time, BackupTrigger { })
     private val cash = CashRepository(db, time, BackupTrigger { })
+    private val owners = OwnerRepository(db, time, BackupTrigger { })
     private val portfolio = PortfolioRepository(db, time, BackupTrigger { }, ImageStore(ApplicationProvider.getApplicationContext(), Dispatchers.Unconfined))
     private val rates = testRates(db, testSettings(), time)
 
@@ -63,7 +65,7 @@ class OccurrenceDetailTest {
 
     private fun category(seedKey: String) = runBlocking { db.categoryDao().getAll().first { it.seedKey == seedKey }.id }
 
-    private fun detail(id: Long) = OccurrenceDetailViewModel(SavedStateHandle(route = OccurrenceDetailRoute(id)), cash, categories, portfolio, rates, time)
+    private fun detail(id: Long) = OccurrenceDetailViewModel(SavedStateHandle(route = OccurrenceDetailRoute(id)), cash, categories, owners, portfolio, rates, time)
 
     /** Rent, monthly from 05/11/2026, R$ 2.500; returns the November occurrence id. */
     private fun rent(): Long = runBlocking {

@@ -21,6 +21,7 @@ import io.github.luannamorim.myfinance.domain.model.EntryKind
 import io.github.luannamorim.myfinance.domain.model.Money
 import io.github.luannamorim.myfinance.domain.model.Occurrence
 import io.github.luannamorim.myfinance.domain.model.OccurrenceState
+import io.github.luannamorim.myfinance.domain.model.Owner
 import io.github.luannamorim.myfinance.ui.components.AdaptiveRow
 import io.github.luannamorim.myfinance.ui.components.AmountDisplay
 import io.github.luannamorim.myfinance.ui.components.FinanceCard
@@ -32,7 +33,8 @@ import java.time.LocalDate
 /**
  * A transaction line for lists: actual values once confirmed, expected values before. [amount] is in the
  * display currency when there is a rate, at the same date the totals use ([CashCalculator.rateDate]);
- * [original] is then the amount as entered.
+ * [original] is then the amount as entered. [owner] names the company or project it belongs to, shown under
+ * the amount (null when personal, or when the list is already narrowed to one owner).
  */
 data class OccurrenceRow(
     val id: Long,
@@ -44,9 +46,17 @@ data class OccurrenceRow(
     val status: DisplayStatus,
     val occurrence: Occurrence,
     val original: Money? = null,
+    val owner: String? = null,
 ) {
     companion object {
-        fun of(o: Occurrence, categories: Map<Long, Category>, today: LocalDate, display: Currency, converter: Converter): OccurrenceRow {
+        fun of(
+            o: Occurrence,
+            categories: Map<Long, Category>,
+            today: LocalDate,
+            display: Currency,
+            converter: Converter,
+            owners: Map<Long, Owner> = emptyMap(),
+        ): OccurrenceRow {
             val confirmed = o.state == OccurrenceState.CONFIRMED
             val entered = if (confirmed) o.actual ?: o.expected else o.expected
             val date = if (confirmed) o.actualDate ?: o.dueDate else o.dueDate
@@ -61,6 +71,7 @@ data class OccurrenceRow(
                 date = date,
                 status = OccurrenceStatus.of(o, today),
                 occurrence = o,
+                owner = o.ownerId?.let { owners[it]?.name },
             )
         }
     }
@@ -92,6 +103,7 @@ fun OccurrenceRowItem(row: OccurrenceRow, onClick: () -> Unit, modifier: Modifie
                     Column(horizontalAlignment = Alignment.End) {
                         AmountDisplay(if (row.kind.cashInflow) row.amount else -row.amount, signed = row.kind.cashInflow)
                         row.original?.let { Text(formats.money.format(it), style = FinanceTheme.type.caption.copy(fontFeatureSettings = "tnum"), color = c.textSecondary) }
+                        row.owner?.let { OwnerTag(it) }
                         trailing?.invoke()
                     }
                 },

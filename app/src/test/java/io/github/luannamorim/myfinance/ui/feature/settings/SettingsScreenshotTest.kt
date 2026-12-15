@@ -9,6 +9,7 @@ import io.github.luannamorim.myfinance.testutil.PHONE_TALL
 import io.github.luannamorim.myfinance.testutil.snapBothThemes
 import io.github.luannamorim.myfinance.ui.navigation.CategoryScope
 import io.github.luannamorim.myfinance.ui.theme.FinanceTheme
+import io.github.luannamorim.myfinance.domain.model.Owner
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,6 +53,37 @@ class SettingsScreenshotTest {
             ),
             CurrencyActions(),
         )
+    }
+
+    private val owners = OwnersUiState(
+        loading = false,
+        active = listOf(OwnerItem(Owner(1, "My Company", false, 0), 41), OwnerItem(Owner(2, "App project", false, 1), 1)),
+        archived = listOf(OwnerItem(Owner(3, "Freelance 2025", true, 2), 0)),
+    )
+
+    @Test
+    fun owners() {
+        compose.snapBothThemes("owners") { OwnersContent(owners, OwnersActions()) }
+        compose.onNodeWithText("Personal").assertIsDisplayed()
+        compose.onNodeWithText("41 entries").assertIsDisplayed()
+        compose.onNodeWithText("1 entry").assertIsDisplayed()
+        compose.onNodeWithText("No entries yet").assertIsDisplayed()
+        compose.onNodeWithText("ARCHIVED").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "pt-rBR-w411dp-h1600dp-xxhdpi")
+    fun owners_inPortuguese() {
+        compose.setContent { FinanceTheme { OwnersContent(owners, OwnersActions()) } }
+        compose.onNodeWithText("Titulares").assertIsDisplayed()
+        compose.onNodeWithText("Pessoal").assertIsDisplayed()
+        compose.onNodeWithText("41 lançamentos").assertIsDisplayed()
+    }
+
+    @Test
+    fun owners_inUse_explainsWhy() {
+        compose.setContent { FinanceTheme { OwnersContent(owners.copy(inUse = true), OwnersActions()) } }
+        compose.onNodeWithText("Owner in use").assertIsDisplayed()
     }
 
     @Test

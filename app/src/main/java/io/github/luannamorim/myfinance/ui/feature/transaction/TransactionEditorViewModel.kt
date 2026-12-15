@@ -12,6 +12,7 @@ import io.github.luannamorim.myfinance.data.prefs.SettingsRepository
 import io.github.luannamorim.myfinance.data.repository.CashRepository
 import io.github.luannamorim.myfinance.data.repository.CategoryRepository
 import io.github.luannamorim.myfinance.data.repository.ExchangeRateRepository
+import io.github.luannamorim.myfinance.data.repository.OwnerRepository
 import io.github.luannamorim.myfinance.data.repository.PortfolioRepository
 import io.github.luannamorim.myfinance.data.repository.TransactionDraft
 import io.github.luannamorim.myfinance.domain.cash.Recurrence
@@ -22,6 +23,7 @@ import io.github.luannamorim.myfinance.domain.model.Currency
 import io.github.luannamorim.myfinance.domain.model.EntryKind
 import io.github.luannamorim.myfinance.domain.model.Money
 import io.github.luannamorim.myfinance.domain.model.OccurrenceState
+import io.github.luannamorim.myfinance.domain.model.Owner
 import io.github.luannamorim.myfinance.domain.model.RecurrenceUnit
 import io.github.luannamorim.myfinance.ui.common.ActionError
 import io.github.luannamorim.myfinance.ui.common.TransferTarget
@@ -103,7 +105,16 @@ data class TransactionEditorUiState(
     val assetDigits: String? = null,
     val rates: ExchangeRates = ExchangeRates.EMPTY,
     val error: ActionError? = null,
+    /** The company or project it belongs to (null: personal), and the owners to choose from. */
+    val ownerId: Long? = null,
+    val owners: List<Owner> = emptyList(),
+    /** The name typed in the "New owner" dialog; null while it is closed. */
+    val newOwnerName: String? = null,
+    val newOwnerError: Boolean = false,
 ) {
+    /** Income and expenses have an owner; transfers and single occurrences don't show one. */
+    val showsOwner: Boolean get() = !isTransfer && mode != EditorMode.OCCURRENCE
+
     val isTransfer: Boolean get() = kind.isTransfer
 
     val target: TransferTarget? get() = assets.firstOrNull { it.assetId == assetId }
@@ -146,6 +157,7 @@ class TransactionEditorViewModel @Inject constructor(
     categories: CategoryRepository,
     portfolio: PortfolioRepository,
     rates: ExchangeRateRepository,
+    private val owners: OwnerRepository,
     private val settings: SettingsRepository,
     private val time: TimeSource,
 ) : ViewModel() {
@@ -155,11 +167,16 @@ class TransactionEditorViewModel @Inject constructor(
 
     private val categoryList = form.map { it.kind }.distinctUntilChanged().flatMapLatest { categories.observe(it, includeArchived = true) }
 
-    val state: StateFlow<TransactionEditorUiState> = combine(form, categoryList, portfolio.data, rates.rates) { f, list, assets, r ->
-        // Archived categories are hidden, except the one already chosen (editing old data); closed assets too.
+    val state: StateFlow<TransactionEditorUiState> = combine(form, categoryList, portfolio.data, rates.rates, owners.observeAll()) { f, list, assets, r, own ->
+        // Archived categories and owners are hidden, except the one already chosen (editing old data); closed assets too.
         val open = assets.transferTargets()
         val chosen = assets.transferTarget(f.assetId)?.takeIf { c -> open.none { it.assetId == c.assetId } }
-        f.copy(categories = list.filter { !it.archived || it.id == f.categoryId }, assets = open + listOfNotNull(chosen), rates = r)
+        f.copy(
+            categories = list.filter { !it.archived || it.id == f.categoryId },
+            assets = open + listOfNotNull(chosen),
+            rates = r,
+            owners = own.filter { !it.archived || it.id == f.ownerId },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), form.value)
 
     init {
@@ -183,6 +200,7 @@ class TransactionEditorViewModel @Inject constructor(
                         repeat = if (preset != null) RepeatChoice.Preset(preset) else RepeatChoice.Custom,
                         customInterval = t.rule.interval, customUnit = t.rule.unit, endDate = t.endDate, description = t.description.orEmpty(),
                         active = t.active, nextDueDate = next, customizedCount = cash.customizedReplaceableCount(t.id), today = today,
+                        ownerId = t.ownerId,
                     )
                 }
             }
@@ -194,6 +212,7 @@ class TransactionEditorViewModel @Inject constructor(
                         kind = o.kind, name = o.name, digits = AmountInput.digitsOf(o.expected.minor), currency = o.expected.currency,
                         categoryId = o.categoryId, assetId = o.assetId, date = o.dueDate, description = o.description.orEmpty(),
                         alreadySettled = false, settledAlready = o.state != OccurrenceState.PENDING, today = today,
+                        ownerId = o.ownerId,
                     )
                 }
             }
@@ -227,6 +246,20 @@ class TransactionEditorViewModel @Inject constructor(
     fun setDescription(text: String) = form.update { it.copy(description = text) }
     fun setAlreadySettled(value: Boolean) = form.update { it.copy(alreadySettled = value) }
     fun setNextDueDate(date: LocalDate) = form.update { it.copy(nextDueDate = date, nextDueChanged = true) }
+    fun setOwner(id: Long?) = form.update { it.copy(ownerId = id) }
+    fun startNewOwner() = form.update { it.copy(newOwnerName = "", newOwnerError = false) }
+    fun setNewOwnerName(name: String) = form.update { it.copy(newOwnerName = name, newOwnerError = false) }
+    fun dismissNewOwner() = form.update { it.copy(newOwnerName = null, newOwnerError = false) }
+
+    /** Creates the owner typed in the dialog and chooses it. */
+    fun saveNewOwner() {
+        val name = form.value.newOwnerName ?: return
+        if (name.isBlank()) return form.update { it.copy(newOwnerError = true) }
+        viewModelScope.launch {
+            val id = owners.create(name)
+            form.update { it.copy(ownerId = id, newOwnerName = null, newOwnerError = false) }
+        }
+    }
 
     /** Validates and saves; returns false (and flags the fields) when something is missing. */
     fun save(): Boolean {
@@ -255,6 +288,7 @@ class TransactionEditorViewModel @Inject constructor(
                             description = s.description, alreadySettled = s.canSettle && s.alreadySettled,
                             assetId = if (s.isTransfer) s.assetId else null,
                             assetAmount = s.target?.takeIf { s.needsAssetAmount }?.let { Money(assetMinor, it.currency) },
+                            ownerId = if (s.isTransfer) null else s.ownerId,
                         )
                         when (s.mode) {
                             EditorMode.NEW -> cash.create(draft)

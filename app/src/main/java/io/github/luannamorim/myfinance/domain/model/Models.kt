@@ -15,6 +15,17 @@ data class Category(
     val position: Int,
 )
 
+/**
+ * Who an income or expense belongs to besides the user: one of their companies or projects (a "titular"). Personal
+ * entries have no owner. Cash and net worth stay one; the owner only narrows and splits the figures.
+ */
+data class Owner(
+    val id: Long,
+    val name: String,
+    val archived: Boolean,
+    val position: Int,
+)
+
 /** A recurring transaction definition. Occurrences are generated from [anchorDate] by [rule]. */
 data class TransactionTemplate(
     val id: Long,
@@ -32,6 +43,8 @@ data class TransactionTemplate(
     val generatedThrough: LocalDate?,
     /** The asset of a transfer; null otherwise, or after the asset was deleted. */
     val assetId: Long? = null,
+    /** The company or project this income or expense belongs to; null when personal (always for transfers). */
+    val ownerId: Long? = null,
 )
 
 /**
@@ -57,6 +70,8 @@ data class Occurrence(
     val customized: Boolean,
     /** The asset of a transfer; null otherwise, or after the asset was deleted. */
     val assetId: Long? = null,
+    /** The company or project this income or expense belongs to; null when personal (always for transfers). */
+    val ownerId: Long? = null,
 ) {
     val standalone: Boolean get() = templateId == null
 }

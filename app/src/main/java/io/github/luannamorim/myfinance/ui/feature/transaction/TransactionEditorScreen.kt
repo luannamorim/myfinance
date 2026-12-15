@@ -30,6 +30,8 @@ import io.github.luannamorim.myfinance.domain.model.EntryKind
 import io.github.luannamorim.myfinance.domain.model.RecurrenceUnit
 import io.github.luannamorim.myfinance.ui.common.ActionErrorDialog
 import io.github.luannamorim.myfinance.ui.common.CategoryPicker
+import io.github.luannamorim.myfinance.ui.common.NewOwnerDialog
+import io.github.luannamorim.myfinance.ui.common.OwnerPicker
 import io.github.luannamorim.myfinance.ui.common.PresetOrder
 import io.github.luannamorim.myfinance.ui.common.directionLabel
 import io.github.luannamorim.myfinance.ui.common.label
@@ -69,6 +71,11 @@ data class TransactionEditorActions(
     val onAsset: (Long) -> Unit = {},
     val onAssetDigits: (String) -> Unit = {},
     val onDismissError: () -> Unit = {},
+    val onOwner: (Long?) -> Unit = {},
+    val onNewOwner: () -> Unit = {},
+    val onNewOwnerName: (String) -> Unit = {},
+    val onSaveNewOwner: () -> Unit = {},
+    val onDismissNewOwner: () -> Unit = {},
 )
 
 @Composable
@@ -98,6 +105,11 @@ fun TransactionEditorScreen(onClose: () -> Unit, viewModel: TransactionEditorVie
             onAsset = viewModel::setAsset,
             onAssetDigits = viewModel::setAssetDigits,
             onDismissError = viewModel::dismissError,
+            onOwner = viewModel::setOwner,
+            onNewOwner = viewModel::startNewOwner,
+            onNewOwnerName = viewModel::setNewOwnerName,
+            onSaveNewOwner = viewModel::saveNewOwner,
+            onDismissNewOwner = viewModel::dismissNewOwner,
         ),
     )
 }
@@ -197,6 +209,7 @@ fun TransactionEditorContent(state: TransactionEditorUiState, actions: Transacti
                 if (state.categoryError) Text(stringResource(R.string.error_category_required), style = FinanceTheme.type.caption, color = c.danger)
             }
         }
+        if (state.showsOwner) OwnerPicker(state.owners, state.ownerId, actions.onOwner, actions.onNewOwner)
         when (state.mode) {
             EditorMode.TEMPLATE -> state.nextDueDate?.let {
                 DateSelector(stringResource(R.string.editor_next_due), it, actions.onNextDueDate, minDate = state.today)
@@ -262,6 +275,9 @@ fun TransactionEditorContent(state: TransactionEditorUiState, actions: Transacti
         }
     }
     ActionErrorDialog(state.error, actions.onDismissError)
+    state.newOwnerName?.let { name ->
+        NewOwnerDialog(name, state.newOwnerError, actions.onNewOwnerName, actions.onSaveNewOwner, actions.onDismissNewOwner)
+    }
     if (confirmDelete) {
         val recurring = state.mode == EditorMode.TEMPLATE
         ConfirmDialog(

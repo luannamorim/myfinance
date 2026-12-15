@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Owners (*Titulares* in Portuguese): each income or expense can belong to you (*Personal*, the default) or to one of your companies or projects. Create them in *Settings → Owners* or with *+ New* in the transaction editor, where *Owner* sits under the category. A recurring transaction passes its owner to every month; changing it later moves only the pending months. Transfers have none. Cash, balances and net worth stay one: the owner only narrows and splits the figures.
+- Cash Flow, History and *Recurring*: a filter row (*All · Personal* and each owner). Company and project lines show the owner under the amount. Under *All*, Cash Flow adds *By owner*, the month's received − paid for each one, and tapping a line filters to it; filtered, the balances give way to a short note. History's search also finds the owner's name.
+- Backups (format 3) and the CSV export (an `owner` column in `transactions.csv`) include owners. A backup with owners is refused by 1.11.x and earlier instead of losing them.
+
 ## [1.11.1] - 2026-12-14
 
 ### Changed

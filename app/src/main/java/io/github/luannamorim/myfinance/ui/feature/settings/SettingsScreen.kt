@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.CurrencyExchange
@@ -39,6 +40,7 @@ import java.time.LocalDate
 data class SettingsActions(
     val onUpdate: ((AppSettings) -> AppSettings) -> Unit = {},
     val onOpenCategories: () -> Unit = {},
+    val onOpenOwners: () -> Unit = {},
     val onOpenOpening: () -> Unit = {},
     val onOpenAdjust: () -> Unit = {},
     val onOpenRecurring: () -> Unit = {},
@@ -76,6 +78,7 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions, modifier: 
         NavRow(Icons.Rounded.Tune, stringResource(R.string.adjust_title), stringResource(R.string.adjust_hint), actions.onOpenAdjust)
         NavRow(Icons.Rounded.Repeat, stringResource(R.string.recurring_title), stringResource(R.string.recurring_hint), actions.onOpenRecurring)
         NavRow(Icons.Rounded.Category, stringResource(R.string.categories_title), stringResource(R.string.categories_hint), actions.onOpenCategories)
+        NavRow(Icons.Rounded.Business, stringResource(R.string.owners_title), stringResource(R.string.owners_hint), actions.onOpenOwners)
 
         SectionHeader(stringResource(R.string.settings_display), Modifier.padding(top = Spacing.s))
         NavRow(Icons.Rounded.CurrencyExchange, stringResource(R.string.currency_title), stringResource(R.string.currency_hint), actions.onOpenCurrency)

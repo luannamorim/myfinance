@@ -670,4 +670,31 @@
     <string name="stocks_error_network">Não foi possível acessar o Yahoo Finance. As últimas cotações continuam valendo.</string>
     <string name="stocks_error_format">O Yahoo Finance respondeu algo inesperado. As últimas cotações continuam valendo.</string>
     <string name="stocks_error_not_found">Um código não foi encontrado (mudou ou saiu da bolsa?). A última cotação dele continua valendo.</string>
+    <!-- Titulares: as empresas e projetos a que uma receita ou despesa pode pertencer -->
+    <string name="owner_label">Titular</string>
+    <string name="owner_personal">Pessoal</string>
+    <string name="owner_new">Novo</string>
+    <string name="owner_new_title">Novo titular</string>
+    <string name="owner_edit_title">Editar titular</string>
+    <string name="owner_name">Nome</string>
+    <string name="owner_name_hint">ex.: Minha empresa, Projeto app</string>
+    <string name="owner_editor_hint">Sai do mesmo caixa e conta no mesmo patrimônio: o titular serve para filtrar e somar.</string>
+    <string name="owner_filter_all">Tudo</string>
+    <string name="owners_title">Titulares</string>
+    <string name="owners_hint">Suas empresas e projetos</string>
+    <string name="owners_intro">O titular diz se uma receita ou despesa é sua ou de uma empresa ou projeto seu. O caixa e o patrimônio continuam um só; o titular serve para filtrar e somar.</string>
+    <string name="owners_personal_hint">Padrão para novos lançamentos</string>
+    <string name="owners_none">Nenhum lançamento ainda</string>
+    <plurals name="owners_count">
+        <item quantity="one">%d lançamento</item>
+        <item quantity="many">%d lançamentos</item>
+        <item quantity="other">%d lançamentos</item>
+    </plurals>
+    <string name="owners_archived">Arquivados</string>
+    <string name="owners_archive_hint">Arquivados somem das escolhas, mas continuam no histórico e nos meses passados. Só dá para excluir quem não tem lançamentos.</string>
+    <string name="owner_in_use_title">Titular em uso</string>
+    <string name="owner_in_use_message">Há transações deste titular, então ele não pode ser excluído. Arquive-o para escondê-lo das escolhas.</string>
+    <string name="cashflow_by_owner">Por titular</string>
+    <string name="cashflow_owner_line">entrou %1$s · saiu %2$s</string>
+    <string name="cashflow_owner_note">Só o que é de %1$s neste mês. O caixa é um só, então os saldos aparecem em Tudo.</string>
 </resources>

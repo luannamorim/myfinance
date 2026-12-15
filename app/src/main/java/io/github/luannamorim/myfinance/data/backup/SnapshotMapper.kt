@@ -12,6 +12,7 @@ import io.github.luannamorim.myfinance.data.db.entity.CashAdjustmentEntity
 import io.github.luannamorim.myfinance.data.db.entity.CategoryEntity
 import io.github.luannamorim.myfinance.data.db.entity.ExchangeRateEntity
 import io.github.luannamorim.myfinance.data.db.entity.OccurrenceEntity
+import io.github.luannamorim.myfinance.data.db.entity.OwnerEntity
 import io.github.luannamorim.myfinance.data.db.entity.TransactionTemplateEntity
 import io.github.luannamorim.myfinance.domain.backup.AdjustmentDto
 import io.github.luannamorim.myfinance.domain.backup.AssetCategoryDto
@@ -24,6 +25,7 @@ import io.github.luannamorim.myfinance.domain.backup.BackupError
 import io.github.luannamorim.myfinance.domain.backup.CategoryDto
 import io.github.luannamorim.myfinance.domain.backup.ExchangeRateDto
 import io.github.luannamorim.myfinance.domain.backup.OccurrenceDto
+import io.github.luannamorim.myfinance.domain.backup.OwnerDto
 import io.github.luannamorim.myfinance.domain.backup.TemplateDto
 import io.github.luannamorim.myfinance.domain.backup.ValuationDto
 import io.github.luannamorim.myfinance.domain.market.Ticker
@@ -45,6 +47,7 @@ object SnapshotMapper {
         val exchangeRates: List<ExchangeRateEntity>,
         val assetPrices: List<AssetPriceEntity>,
         val assetSplits: List<AssetSplitEntity>,
+        val owners: List<OwnerEntity>,
     )
 
     suspend fun export(db: MyFinanceDatabase): BackupDataV1 = db.withTransaction {
@@ -60,6 +63,7 @@ object SnapshotMapper {
             exchangeRates = db.rateDao().getAll().map { it.toDto() },
             assetPrices = db.marketDao().listPrices().map { it.toDto() },
             assetSplits = db.marketDao().listSplits().map { it.toDto() },
+            owners = db.ownerDao().getAll().map { it.toDto() },
         )
     }
 
@@ -76,6 +80,7 @@ object SnapshotMapper {
         exchangeRates = data.exchangeRates.map { it.toEntity() },
         assetPrices = data.assetPrices.map { it.toEntity() },
         assetSplits = data.assetSplits.map { it.toEntity() },
+        owners = data.owners.map { it.toEntity() },
     )
 
     /** Replaces every table with [data] in a single transaction, preserving ids. */
@@ -96,9 +101,11 @@ object SnapshotMapper {
             dao.clearExchangeRates()
             dao.clearAssetPrices()
             dao.clearAssetSplits()
+            dao.clearOwners()
 
             // Parents before children.
             dao.insertCategories(rows.categories)
+            dao.insertOwners(rows.owners)
             dao.insertAssetCategories(rows.assetCategories)
             dao.insertAssets(rows.assets)
             dao.insertTemplates(rows.templates)
@@ -117,21 +124,27 @@ object SnapshotMapper {
 
     private fun TransactionTemplateEntity.toDto() = TemplateDto(
         id, name, categoryId, kind.name, currency.name, expectedAmount, recurrenceUnit.name, recurrenceInterval,
-        startDate, anchorDate, endDate, description, active, generatedThrough, createdAtMs, updatedAtMs, assetId,
+        startDate, anchorDate, endDate, description, active, generatedThrough, createdAtMs, updatedAtMs, assetId, ownerId,
     )
     private fun TemplateDto.toEntity() = TransactionTemplateEntity(
         id, name, categoryId, enumOf(kind), enumOf(currency), expectedAmount, enumOf(recurrenceUnit), recurrenceInterval,
-        startDate, anchorDate, endDate, description, active, generatedThrough, createdAtMs, updatedAtMs, assetId,
+        startDate, anchorDate, endDate, description, active, generatedThrough, createdAtMs, updatedAtMs, assetId, ownerId,
     )
 
     private fun OccurrenceEntity.toDto() = OccurrenceDto(
         id, templateId, scheduledDate, dueDate, name, categoryId, kind.name, currency.name, expectedAmount, description,
-        state.name, actualAmount, actualCurrency?.name, actualDate, note, confirmedAtMs, customized, createdAtMs, updatedAtMs, assetId,
+        state.name, actualAmount, actualCurrency?.name, actualDate, note, confirmedAtMs, customized, createdAtMs, updatedAtMs, assetId, ownerId,
     )
     private fun OccurrenceDto.toEntity() = OccurrenceEntity(
         id, templateId, scheduledDate, dueDate, name, categoryId, enumOf(kind), enumOf(currency), expectedAmount, description,
-        enumOf(state), actualAmount, actualCurrency?.let { enumOf(it) }, actualDate, note, confirmedAtMs, customized, createdAtMs, updatedAtMs, assetId,
+        enumOf(state), actualAmount, actualCurrency?.let { enumOf(it) }, actualDate, note, confirmedAtMs, customized, createdAtMs, updatedAtMs, assetId, ownerId,
     )
+
+    private fun OwnerEntity.toDto() = OwnerDto(id, name, archived, position, createdAtMs)
+    private fun OwnerDto.toEntity(): OwnerEntity {
+        if (name.isBlank()) throw BackupError.Corrupted("blank owner name")
+        return OwnerEntity(id, name, archived, position, createdAtMs)
+    }
 
     private fun CashAdjustmentEntity.toDto() = AdjustmentDto(id, kind.name, currency.name, date, amount, note, createdAtMs)
     private fun AdjustmentDto.toEntity() = CashAdjustmentEntity(id, enumOf(kind), enumOf(currency), date, amount, note, createdAtMs)

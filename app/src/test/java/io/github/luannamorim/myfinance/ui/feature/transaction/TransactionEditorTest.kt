@@ -13,6 +13,7 @@ import io.github.luannamorim.myfinance.data.images.ImageStore
 import io.github.luannamorim.myfinance.data.repository.AssetDraft
 import io.github.luannamorim.myfinance.data.repository.BackupTrigger
 import io.github.luannamorim.myfinance.data.repository.CashRepository
+import io.github.luannamorim.myfinance.data.repository.OwnerRepository
 import io.github.luannamorim.myfinance.data.repository.CategoryRepository
 import io.github.luannamorim.myfinance.data.repository.PortfolioRepository
 import io.github.luannamorim.myfinance.data.repository.TransactionDraft
@@ -58,6 +59,7 @@ class TransactionEditorTest {
     private val time = FakeTimeSource()
     private val categories = CategoryRepository(db, time, BackupTrigger { })
     private val cash = CashRepository(db, time, BackupTrigger { })
+    private val owners = OwnerRepository(db, time, BackupTrigger { })
     private val settings = testSettings()
     private val portfolio = PortfolioRepository(db, time, BackupTrigger { }, ImageStore(ApplicationProvider.getApplicationContext(), Dispatchers.Unconfined))
     private val rates = testRates(db, settings, time)
@@ -65,7 +67,7 @@ class TransactionEditorTest {
     // The in-memory database is not closed: ViewModel collectors may still be querying it when the test ends.
 
     private fun editor(route: TransactionEditorRoute = TransactionEditorRoute()) =
-        TransactionEditorViewModel(SavedStateHandle(route = route), cash, categories, portfolio, rates, settings, time)
+        TransactionEditorViewModel(SavedStateHandle(route = route), cash, categories, portfolio, rates, owners, settings, time)
 
     private fun categoryId(seedKey: String) = runBlocking { db.categoryDao().getAll().first { it.seedKey == seedKey }.id }
 
@@ -129,6 +131,48 @@ class TransactionEditorTest {
     }
 
     @Test
+    fun newOwner_isCreatedAndChosen_andARecurringExpenseKeepsIt() = runBlocking {
+        val vm = editor()
+        vm.state.awaitUntil { !it.loading && it.categories.isNotEmpty() }
+        assertTrue(vm.state.value.showsOwner)
+        vm.startNewOwner()
+        vm.saveNewOwner()
+        assertTrue(vm.state.awaitUntil { it.newOwnerError }.newOwnerName != null)
+        vm.setNewOwnerName("My Company")
+        vm.saveNewOwner()
+        val chosen = vm.state.awaitUntil { it.ownerId != null && it.owners.isNotEmpty() }
+        assertEquals("My Company", chosen.owners.single { it.id == chosen.ownerId }.name)
+
+        vm.setName("Workspace")
+        vm.setDigits("8400")
+        vm.setCategory(categoryId("expense.subscriptions"))
+        vm.setRepeat(RepeatChoice.Preset(RecurrenceRule.Preset.MONTHLY))
+        vm.state.awaitUntil { it.categoryId != null && it.repeat != RepeatChoice.Never }
+        assertTrue(vm.save())
+        vm.state.awaitUntil { it.done }
+        val ledger = cash.snapshot()
+        assertEquals(chosen.ownerId, ledger.templates.single().ownerId)
+        assertTrue(ledger.occurrences.all { it.ownerId == chosen.ownerId })
+
+        // Editing it shows the owner chosen; back to Personal saves no owner.
+        val edit = editor(TransactionEditorRoute(templateId = ledger.templates.single().id))
+        assertEquals(chosen.ownerId, edit.state.awaitUntil { !it.loading }.ownerId)
+        edit.setOwner(null)
+        edit.state.awaitUntil { it.ownerId == null }
+        assertTrue(edit.save())
+        edit.state.awaitUntil { it.done }
+        assertEquals(null, cash.template(ledger.templates.single().id)!!.ownerId)
+    }
+
+    @Test
+    fun transfers_showNoOwner() = runBlocking {
+        val vm = editor()
+        vm.state.awaitUntil { !it.loading }
+        vm.setKind(EntryKind.TRANSFER_OUT)
+        assertFalse(vm.state.awaitUntil { it.isTransfer }.showsOwner)
+    }
+
+    @Test
     fun createExpense_throughTheUi() {
         val vm = editor()
         compose.setContent { FinanceTheme { TransactionEditorScreen(onClose = {}, viewModel = vm) } }
@@ -146,6 +190,24 @@ class TransactionEditorTest {
         assertEquals("Power bill", row.name)
         assertEquals(categoryId("expense.electricity"), row.categoryId)
         assertEquals(brl("287.40"), row.expected)
+    }
+
+    @Test
+    fun ownerChip_throughTheUi() {
+        val company = runBlocking { owners.create("My Company") }
+        val vm = editor()
+        compose.setContent { FinanceTheme { TransactionEditorScreen(onClose = {}, viewModel = vm) } }
+        compose.waitUntil(5_000) { vm.state.value.categories.isNotEmpty() && vm.state.value.owners.isNotEmpty() }
+        compose.onNodeWithText("Owner").assertExists()
+        compose.onNodeWithText("Name").performTextInput("Accountant")
+        compose.onNodeWithText("Amount").performTextInput("45000")
+        compose.onNodeWithText("Other Expenses").performClick()
+        compose.onNodeWithText("My Company").performClick()
+        compose.waitUntil(5_000) { vm.state.value.ownerId == company }
+        compose.onNodeWithText("Same cash and net worth: the owner is for filtering and splitting the figures.").assertExists()
+        compose.onNodeWithText("Save").performClick()
+        compose.waitUntil(5_000) { vm.state.value.done }
+        assertEquals(company, runBlocking { cash.snapshot().occurrences.single().ownerId })
     }
 
     @Test

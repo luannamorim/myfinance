@@ -18,6 +18,7 @@ import io.github.luannamorim.myfinance.ui.feature.portfolio.PortfolioChartsScree
 import io.github.luannamorim.myfinance.ui.feature.portfolio.PortfolioScreen
 import io.github.luannamorim.myfinance.ui.feature.settings.AdjustBalanceScreen
 import io.github.luannamorim.myfinance.ui.feature.settings.CategoriesScreen
+import io.github.luannamorim.myfinance.ui.feature.settings.OwnersScreen
 import io.github.luannamorim.myfinance.ui.feature.settings.CurrencySettingsScreen
 import io.github.luannamorim.myfinance.ui.feature.settings.OpeningBalancesScreen
 import io.github.luannamorim.myfinance.ui.feature.settings.PrivacyScreen
@@ -65,6 +66,7 @@ internal fun NavGraphBuilder.tabDestinations(navController: NavHostController) {
         SettingsScreen(
             SettingsActions(
                 onOpenCategories = { navController.navigate(CategoriesRoute()) },
+                onOpenOwners = { navController.navigate(OwnersRoute) },
                 onOpenOpening = { navController.navigate(OpeningBalancesRoute) },
                 onOpenAdjust = { navController.navigate(AdjustBalanceRoute) },
                 onOpenRecurring = { navController.navigate(RecurringListRoute) },
@@ -79,6 +81,7 @@ internal fun NavGraphBuilder.tabDestinations(navController: NavHostController) {
 /** Settings sub-screens. */
 internal fun NavGraphBuilder.settingsDestinations(navController: NavHostController) {
     composable<CategoriesRoute> { CategoriesScreen(onBack = { navController.popBackStack() }) }
+    composable<OwnersRoute> { OwnersScreen(onBack = { navController.popBackStack() }) }
     composable<PrivacyRoute> { PrivacyScreen(onBack = { navController.popBackStack() }) }
     composable<CurrencySettingsRoute> { CurrencySettingsScreen(onBack = { navController.popBackStack() }) }
     composable<OpeningBalancesRoute> { OpeningBalancesScreen(onBack = { navController.popBackStack() }) }

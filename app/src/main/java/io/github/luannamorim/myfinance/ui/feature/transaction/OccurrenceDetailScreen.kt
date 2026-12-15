@@ -123,7 +123,7 @@ fun OccurrenceDetailContent(state: OccurrenceDetailUiState, actions: OccurrenceD
                 val subtitle = if (transfer) {
                     o.kind.directionLabel() + " · " + (state.target?.name ?: stringResource(R.string.transfer_asset_deleted))
                 } else {
-                    state.category?.displayName().orEmpty()
+                    listOfNotNull(state.category?.displayName(), state.owner?.name).joinToString(" · ")
                 }
                 Text(subtitle, style = FinanceTheme.type.caption, color = c.textSecondary)
             }

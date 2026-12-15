@@ -10,6 +10,7 @@ import io.github.luannamorim.myfinance.data.db.entity.CashAdjustmentEntity
 import io.github.luannamorim.myfinance.data.db.entity.CategoryEntity
 import io.github.luannamorim.myfinance.data.db.entity.ExchangeRateEntity
 import io.github.luannamorim.myfinance.data.db.entity.OccurrenceEntity
+import io.github.luannamorim.myfinance.data.db.entity.OwnerEntity
 import io.github.luannamorim.myfinance.data.db.entity.TransactionTemplateEntity
 import io.github.luannamorim.myfinance.domain.cash.RecurrenceRule
 import io.github.luannamorim.myfinance.domain.market.MarketData
@@ -25,6 +26,7 @@ import io.github.luannamorim.myfinance.domain.model.Currency
 import io.github.luannamorim.myfinance.domain.model.ExchangeRate
 import io.github.luannamorim.myfinance.domain.model.Money
 import io.github.luannamorim.myfinance.domain.model.Occurrence
+import io.github.luannamorim.myfinance.domain.model.Owner
 import io.github.luannamorim.myfinance.domain.model.TransactionTemplate
 import io.github.luannamorim.myfinance.domain.model.Valuation
 import io.github.luannamorim.myfinance.domain.portfolio.PortfolioData
@@ -34,6 +36,8 @@ import java.time.LocalDate
 internal fun Long.toDate(): LocalDate = LocalDate.ofEpochDay(this)
 
 internal fun CategoryEntity.toDomain() = Category(id, name, kind, icon, seedKey, archived, position)
+
+internal fun OwnerEntity.toDomain() = Owner(id, name, archived, position)
 
 internal fun AssetCategoryEntity.toDomain() = AssetCategory(id, name, assetGroup, icon, seedKey, archived, position)
 
@@ -51,6 +55,7 @@ internal fun TransactionTemplateEntity.toDomain() = TransactionTemplate(
     active = active,
     generatedThrough = generatedThrough?.toDate(),
     assetId = assetId,
+    ownerId = ownerId,
 )
 
 internal fun OccurrenceEntity.toDomain() = Occurrence(
@@ -69,6 +74,7 @@ internal fun OccurrenceEntity.toDomain() = Occurrence(
     note = note,
     customized = customized,
     assetId = assetId,
+    ownerId = ownerId,
 )
 
 internal fun CashAdjustmentEntity.toDomain() = CashAdjustment(id, kind, date.toDate(), Money(amount, currency), note)

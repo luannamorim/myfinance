@@ -9,9 +9,12 @@ import io.github.luannamorim.myfinance.data.prefs.SettingsRepository
 import io.github.luannamorim.myfinance.data.repository.CashRepository
 import io.github.luannamorim.myfinance.data.repository.CategoryRepository
 import io.github.luannamorim.myfinance.data.repository.ExchangeRateRepository
+import io.github.luannamorim.myfinance.data.repository.OwnerRepository
 import io.github.luannamorim.myfinance.domain.cash.CashCalculator
 import io.github.luannamorim.myfinance.domain.cash.CashLedger
 import io.github.luannamorim.myfinance.domain.cash.MonthSummary
+import io.github.luannamorim.myfinance.domain.cash.OwnerFilter
+import io.github.luannamorim.myfinance.domain.cash.ownedBy
 import io.github.luannamorim.myfinance.domain.fx.Converter
 import io.github.luannamorim.myfinance.domain.fx.ExchangeRates
 import io.github.luannamorim.myfinance.domain.fx.Total
@@ -19,7 +22,9 @@ import io.github.luannamorim.myfinance.domain.model.Category
 import io.github.luannamorim.myfinance.domain.model.Currency
 import io.github.luannamorim.myfinance.domain.model.EntryKind
 import io.github.luannamorim.myfinance.domain.model.OccurrenceState
+import io.github.luannamorim.myfinance.domain.model.Owner
 import io.github.luannamorim.myfinance.ui.common.OccurrenceRow
+import io.github.luannamorim.myfinance.ui.common.ownersToOffer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -52,7 +57,18 @@ data class CashFlowUiState(
     val nextMonth: MonthSummary? = null,
     val nextMonthProjected: Total? = null,
     val empty: Boolean = true,
+    /** The owners the filter offers (empty: no filter row). */
+    val owners: List<Owner> = emptyList(),
+    /** What the month is narrowed to; null is everything (and the only view with balances). */
+    val ownerFilter: OwnerFilter? = null,
+    /** The month per owner, personal first; only for the whole view. */
+    val byOwner: List<OwnerMonth> = emptyList(),
 )
+
+/** One owner's month: what came in, what went out and the difference so far. [owner] null is personal. */
+data class OwnerMonth(val owner: Owner?, val filter: OwnerFilter, val received: Total, val paid: Total) {
+    val result: Total get() = received - paid
+}
 
 /** Builds the Cash Flow state from the ledger. All figures come from CashCalculator. */
 fun cashFlowState(
@@ -62,8 +78,16 @@ fun cashFlowState(
     display: Currency,
     month: YearMonth,
     today: LocalDate,
+    allOwners: List<Owner> = emptyList(),
+    requested: OwnerFilter? = null,
 ): CashFlowUiState {
     val converter = Converter(rates)
+    // An owner deleted while selected leaves nothing to narrow to: back to everything.
+    val filter = requested?.takeIf { it !is OwnerFilter.Of || allOwners.any { o -> o.id == it.ownerId } }
+    val owners = ownersToOffer(allOwners, ledger.occurrences.filter { CashCalculator.monthOf(it) == month }.mapNotNullTo(mutableSetOf()) { it.ownerId }, filter)
+    val ownerById = allOwners.associateBy { it.id }
+    // Balances come from the whole ledger (cash is one); the month's figures and lists from the owner's part.
+    val scoped = ledger.ownedBy(filter)
     val byId = categories.associateBy { it.id }
     val current = YearMonth.from(today)
     val past = month.isBefore(current)
@@ -74,11 +98,22 @@ fun cashFlowState(
     }
     val projectedEnd = if (past) balance else CashCalculator.consolidate(CashCalculator.projected(ledger, today, month.atEndOfMonth()), display, converter)
     val next = month.plusMonths(1)
-    val pendingInMonth = ledger.occurrences.filter {
+    val pendingInMonth = scoped.occurrences.filter {
         it.state == OccurrenceState.PENDING && YearMonth.from(it.dueDate) == month && !it.dueDate.isBefore(today)
     }
-    fun rows(list: List<io.github.luannamorim.myfinance.domain.model.Occurrence>) = list.sortedBy { it.dueDate }.map { OccurrenceRow.of(it, byId, today, display, converter) }
-    val summary = CashCalculator.monthSummary(ledger, month, today, display, converter)
+    // Rows name their owner only in the whole view: narrowed to one, it goes without saying.
+    val tags = if (filter == null) ownerById else emptyMap()
+    fun rows(list: List<io.github.luannamorim.myfinance.domain.model.Occurrence>) = list.sortedBy { it.dueDate }.map { OccurrenceRow.of(it, byId, today, display, converter, tags) }
+    val summary = CashCalculator.monthSummary(scoped, month, today, display, converter)
+    val byOwner = if (filter != null || owners.isEmpty()) {
+        emptyList()
+    } else {
+        (listOf<Owner?>(null) + owners).map { owner ->
+            val f = owner?.let { OwnerFilter.Of(it.id) } ?: OwnerFilter.Personal
+            val s = CashCalculator.monthSummary(ledger.ownedBy(f), month, today, display, converter)
+            OwnerMonth(owner, f, s.receivedIncome, s.paidExpenses)
+        }
+    }
     return CashFlowUiState(
         loading = false,
         month = month,
@@ -90,13 +125,16 @@ fun cashFlowState(
         balance = balance,
         balanceIsToday = !past,
         projectedEnd = projectedEnd,
-        overdue = if (month == current) rows(ledger.occurrences.filter { it.state == OccurrenceState.PENDING && it.dueDate.isBefore(today) }) else emptyList(),
+        overdue = if (month == current) rows(scoped.occurrences.filter { it.state == OccurrenceState.PENDING && it.dueDate.isBefore(today) }) else emptyList(),
         pendingBills = rows(pendingInMonth.filter { it.kind == EntryKind.EXPENSE }),
         upcomingIncome = rows(pendingInMonth.filter { it.kind == EntryKind.INCOME }),
         pendingTransfers = rows(pendingInMonth.filter { it.kind.isTransfer }),
-        nextMonth = CashCalculator.monthSummary(ledger, next, today, display, converter),
+        nextMonth = CashCalculator.monthSummary(scoped, next, today, display, converter),
         nextMonthProjected = CashCalculator.consolidate(CashCalculator.projected(ledger, today, next.atEndOfMonth()), display, converter),
         empty = ledger.occurrences.isEmpty() && ledger.adjustments.isEmpty(),
+        owners = owners,
+        ownerFilter = filter,
+        byOwner = byOwner,
     )
 }
 
@@ -106,16 +144,28 @@ class CashFlowViewModel @Inject constructor(
     categories: CategoryRepository,
     rates: ExchangeRateRepository,
     settings: SettingsRepository,
+    owners: OwnerRepository,
     private val time: TimeSource,
 ) : ViewModel() {
 
     private val month = MutableStateFlow(YearMonth.from(time.today()))
+    private val ownerFilter = MutableStateFlow<OwnerFilter?>(null)
 
-    val state: StateFlow<CashFlowUiState> = combine(cash.ledger, categories.observeAll(), rates.rates, settings.settings, month) { ledger, cats, r, s, m ->
-        cashFlowState(ledger, cats, r, s.displayCurrency, m, time.today())
+    /** The month and the owner it is narrowed to (combine takes at most five flows). */
+    private val view = combine(month, ownerFilter) { m, f -> m to f }
+
+    /** Categories and owners, the names rows and filters show. */
+    private val names = combine(categories.observeAll(), owners.observeAll()) { c, o -> c to o }
+
+    val state: StateFlow<CashFlowUiState> = combine(cash.ledger, names, rates.rates, settings.settings, view) { ledger, (cats, own), r, s, (m, f) ->
+        cashFlowState(ledger, cats, r, s.displayCurrency, m, time.today(), own, f)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CashFlowUiState(month = month.value, today = time.today()))
 
     fun setMonth(value: YearMonth) {
         month.value = value
+    }
+
+    fun setOwnerFilter(value: OwnerFilter?) {
+        ownerFilter.value = value
     }
 }
