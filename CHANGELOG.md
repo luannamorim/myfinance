@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.12.2] - 2026-12-15
 
 ### Changed
 - Overview: in *Upcoming*, *Confirm* is now a grey round ✓ beside the amount instead of a button under it, so the amount sits centred and the card keeps about the height of the *Recent* ones. Tapping it opens the confirmation as before.
